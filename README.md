@@ -117,12 +117,22 @@ Champions cluster top-left (frequent, recent). The long tail bottom-right is cus
 
 ---
 
-### Revenue Forecasting — SARIMAX
+### Revenue Forecasting — the model that won the backtest
 
-**Model:** SARIMAX(1,1,1)(1,0,1,12) on 25 months of monthly revenue. Seasonal differencing excluded — with only 25 data points, D=1 is unstable (consumes 12 observations for the lag alone).
+**The production forecast is the model that won a rolling-origin backtest on this series, and SARIMAX is a candidate that lost it.** The winner is seasonal naive, fitted on the 24 complete months (Dec 2009 – Nov 2011) and scored at every origin from month 12 to month 23 with horizons 1–3.
 
-**Holdout accuracy (Oct–Nov 2011):** 13.8% and 15.5% error.  
-December is excluded from evaluation — the dataset ends on 9 Dec, so actual revenue is only 9 days of the month.
+| Candidate | Backtest MAE | MAPE | h=1 | h=2 | h=3 |
+|---|---|---|---|---|---|
+| **Seasonal naive** (published) | **GBP 69,595** | **10.1%** | 9.5% | 10.1% | 10.7% |
+| Trend + seasonal index | GBP 75,255 | 10.9% | 9.3% | 11.5% | 12.1% |
+| Seasonal naive with drift | GBP 78,836 | 11.0% | 9.5% | 11.0% | 12.8% |
+| SARIMAX(1,1,1)(1,0,1,12) | - | 98.7% | 67.0% | 96.0% | 133.1% |
+
+**Forecast:** December 2011 GBP 758,024 (80% interval 639,719 – 826,193), January 2012 GBP 578,837 (454,152 – 651,695), February 2012 GBP 499,448 (370,252 – 580,436). The interval is wide because 24 months is a short series: plus or minus 12% at one month, 21% at three.
+
+**Partial month:** December 2011 is nine days of data and is excluded from the fit rather than scaled to a full month; scaling it would assume December's trade is spread evenly across a seasonal peak. It appears in the horizon as a predicted month with the nine observed days shown beside it.
+
+The SARIMAX numbers above are from one origin holding out September–November 2011 (`pipelines/legacy_sarimax.py`), not a rolling-origin backtest, and the design is stated wherever they are shown. The 13.8% and 15.5% holdout figures this section used to quote do not reproduce under the shipped specification on this series. Full reasoning, the rejected alternatives and the caveat: `docs/adr/0003-forecast-model-choice.md`.
 
 ---
 
