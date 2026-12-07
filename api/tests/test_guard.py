@@ -81,11 +81,19 @@ def test_a_saturated_lane_refuses_the_wide_read_and_still_serves_the_page(client
 
 
 def test_a_runaway_query_is_interrupted_not_awaited(settings):
+    """The executor interrupts a query that outlives its deadline.
+
+    The statement has to be one DuckDB cannot answer without doing the work:
+    ``count(*)`` over a range is answered from the range's cardinality, which
+    finishes inside the budget on a fast multi-core runner and leaves the timer
+    with nothing to interrupt. A cross product that has to be evaluated cannot
+    be shortcut on any machine, so the deadline is what ends it.
+    """
     started = time.perf_counter()
     with pytest.raises(LaneTimeout):
         run_duckdb(
             settings.paths(),
-            "SELECT count(*) FROM range(3000000000) t",
+            "SELECT sum(i * j) FROM range(100000) AS a(i), range(100000) AS b(j)",
             [],
             timeout_seconds=0.3,
             row_cap=10,
