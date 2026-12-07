@@ -33,7 +33,7 @@ from api.repositories import jobs as jobs_repo
 from api.settings import Settings
 
 from .handlers import HANDLERS, JobContext, PermanentJobError
-from .scoring import RuleBasedScoreSource
+from .scoring import RegistryScoreSource, RuleBasedScoreSource
 
 LOG = logging.getLogger("worker")
 
@@ -59,7 +59,11 @@ class Runner:
         self.db = db
         self.settings = settings
         self.worker_id = worker_id or settings.worker_id
-        self.score_source = score_source or RuleBasedScoreSource()
+        # The registry decides which version scores. Nothing is promoted on a
+        # fresh install, so the rule source runs until a candidate wins its gate;
+        # from then on the worker scores with the promoted model without a
+        # restart and without a code change.
+        self.score_source = score_source or RegistryScoreSource(db)
         self.snapshot_fn = snapshot_fn
         self.handlers = handlers or HANDLERS
         self.clock = clock or (lambda: datetime.now(timezone.utc))

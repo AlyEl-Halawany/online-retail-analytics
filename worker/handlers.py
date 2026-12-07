@@ -22,9 +22,11 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, Callable
 
+from api.contract.scoring import METRIC_CHURN_90D
 from api.db.store import Db, as_date
 from api.guard.executor import LaneTimeout, Result, run_duckdb
 from api.repositories import audit as audit_repo
+from api.repositories import models as model_registry
 from api.repositories import ops as ops_repo
 from api.repositories.customers import surrogate_id
 from api.settings import Settings
@@ -33,6 +35,9 @@ from cip.config import FEATURE_SET_VERSION
 from cip.features import snapshots as feature_snapshots
 from cip.queries.product import COHORT_SQL
 
+from . import drift as drift_metric
+from . import training
+from .model import feature_vector
 from .scoring import RULE_MODEL_VERSION, load_snapshot
 
 #: The segment definition version this tier materialises membership under. It is
@@ -131,6 +136,7 @@ def handle_rescore(ctx: JobContext) -> dict:
 
     computed_at = ctx.now()
     _write_scores(db, score_rows, computed_at)
+    drift = _write_drift(db, ctx, batch, score_rows, descriptor, as_of, computed_at)
     profiles = _write_profiles(db, batch, ctx.run_id, computed_at)
     membership = _write_membership(db, batch, ctx.run_id, as_of, computed_at)
     daily = _write_segment_daily(db, batch, ctx.run_id, as_of, computed_at)
@@ -166,6 +172,72 @@ def handle_rescore(ctx: JobContext) -> dict:
         "feature_set_version": batch.feature_set_version,
         "feature_run_id": batch.feature_run_id,
         "segment_version": SEGMENT_VERSION,
+        "drift": drift,
+    }
+
+
+def _write_drift(
+    db: Db,
+    ctx: JobContext,
+    batch,
+    score_rows,
+    descriptor,
+    as_of: date,
+    computed_at: datetime,
+) -> dict:
+    """Compare tonight's population to the promoted model's training reference.
+
+    Only a fitted model has a reference distribution, so a run under the rule
+    source records nothing and says why. That is the honest answer: there is no
+    training window to be drifting away from.
+    """
+    row = model_registry.get(db, descriptor.model_version)
+    artifact = (row or {}).get("artifact") or {}
+    reference = artifact.get("reference")
+    if not reference:
+        return {
+            "status": "not_applicable",
+            "reason": (
+                f"{descriptor.model_version} is rule-based or has no stored reference "
+                "window, so there is nothing to measure drift against"
+            ),
+        }
+    probabilities = [
+        float(score.value)
+        for score in score_rows
+        if score.metric == METRIC_CHURN_90D and score.value is not None
+    ]
+    features = [feature_vector(snapshot_row) for snapshot_row in batch.rows]
+    feature_psi, prediction_psi = drift_metric.compute(reference, features, probabilities)
+    record = model_registry.record_drift(
+        db,
+        model_version=descriptor.model_version,
+        as_of=as_of,
+        run_id=ctx.run_id,
+        feature_psi=feature_psi,
+        prediction_psi=prediction_psi,
+        reference_as_of=row.get("training_end"),
+        rows=len(features),
+        now=computed_at,
+    )
+    max_feature = record["max_feature_psi"]
+    ctx.log(
+        "info",
+        f"drift {record['status']}: max feature PSI "
+        f"{'n/a' if max_feature is None else round(max_feature, 4)}, prediction PSI "
+        f"{'n/a' if prediction_psi is None else round(prediction_psi, 4)}",
+    )
+    if record["status"] == "alert":
+        ctx.log(
+            "warning",
+            "the scored population has moved far from the training window; "
+            "the numbers are still served, and a retrain is due",
+        )
+    return {
+        "status": record["status"],
+        "max_feature_psi": record["max_feature_psi"],
+        "prediction_psi": prediction_psi,
+        "reference_as_of": None if row.get("training_end") is None else str(row["training_end"]),
     }
 
 
@@ -718,8 +790,42 @@ def handle_quality_sweep(ctx: JobContext) -> dict:
     return {"as_of": as_of.isoformat() if as_of else None, "facts": facts, "null_rates": rates}
 
 
+def handle_train_model(ctx: JobContext) -> dict:
+    """Fit a churn candidate, backtest it, and promote it only if it wins.
+
+    The trainer owns the decision. This handler's job is to give it a run id, a
+    log line per step and a result the ledger can show, and to leave the
+    promoted version alone when the candidate loses.
+    """
+    as_of = ctx.as_of
+    ctx.log("info", f"training a churn candidate as_of={as_of}")
+    row = training.train(
+        ctx.db,
+        ctx.settings,
+        as_of=as_of,
+        run_id=ctx.run_id,
+        log=ctx.log,
+        now=ctx.now(),
+    )
+    payload = {
+        "model_version": row["model_version"],
+        "decision": row["decision"],
+        "decision_reason": row["decision_reason"],
+        "status": row["status"],
+        "train_rows": row["train_rows"],
+        "holdout_rows": row["holdout_rows"],
+        "metrics": row["metrics"],
+        "incumbent_metrics": row["incumbent_metrics"],
+        "delta_auc": row["delta_auc"],
+        "holdout_as_of": None if row["holdout_as_of"] is None else str(row["holdout_as_of"]),
+    }
+    ctx.log("info", f"{row['model_version']}: {row['decision']} - {row['decision_reason']}")
+    return payload
+
+
 HANDLERS: dict[str, Callable[[JobContext], dict]] = {
     "rescore": handle_rescore,
+    "train_model": handle_train_model,
     "cohort": handle_cohort,
     "export_audience": handle_export_audience,
     "quality_sweep": handle_quality_sweep,

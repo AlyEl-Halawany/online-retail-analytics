@@ -34,6 +34,10 @@ SCHEMA_POSTGRES_PATH = SQL_DIR / "app_schema_postgres.sql"
 #: The CLV read model, applied by ``apply_schema`` right after the app schema.
 CLV_SCHEMA_PATH = SQL_DIR / "clv_schema.sql"
 CLV_SCHEMA_POSTGRES_PATH = SQL_DIR / "clv_schema_postgres.sql"
+#: The scoring side's own state, in its own file: the registry and the drift
+#: record belong to the trainer, not to the application schema.
+MODEL_SCHEMA_PATH = SQL_DIR / "model_schema.sql"
+MODEL_SCHEMA_POSTGRES_PATH = SQL_DIR / "model_schema_postgres.sql"
 
 #: Tables the app tier owns. Used by the test fixtures to reset between tests
 #: and by nothing else; a reset in application code would be a bug.
@@ -55,6 +59,8 @@ APP_TABLES = (
     "campaign_simulation",
     "watchlist",
     "watchlist_member",
+    "model_version",
+    "model_drift",
     "app_job",
     "app_job_event",
     "job_log",
@@ -218,9 +224,12 @@ class Db:
     def apply_schema(self) -> None:
         for statement in split_sql(SCHEMA_PATH.read_text(encoding="utf-8")):
             self.execute(statement)
+        for statement in split_sql(MODEL_SCHEMA_PATH.read_text(encoding="utf-8")):
+            self.execute(statement)
         if self.engine == "postgres":
-            for statement in split_sql(SCHEMA_POSTGRES_PATH.read_text(encoding="utf-8")):
-                self.execute(statement)
+            for path in (SCHEMA_POSTGRES_PATH, MODEL_SCHEMA_POSTGRES_PATH):
+                for statement in split_sql(path.read_text(encoding="utf-8")):
+                    self.execute(statement)
         # The CLV read model ships in its own script so two workstreams can add
         # tables without editing the same file. Applied here, after the app
         # schema, so the request path always has it.
