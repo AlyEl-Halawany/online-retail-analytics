@@ -12,7 +12,7 @@ on screen can be trusted.
 | Customers scored | 5,876, from 1,033,036 facts written of 1,067,371 source rows |
 | Revenue in the book | GBP 17.4M of sales, GBP 16,358,614.54 net of returns, over 25 months (Dec 2009 – Dec 2011) |
 | Screens | 10, each with a light and a dark theme, at 1440 and 420 px |
-| Tests | 44 frontend unit tests, 4 end-to-end, plus the service's own suite |
+| Tests | 48 frontend unit tests in 4 files (`npm test`), plus the service's own suites. The 4 Playwright end-to-end specs are local only (`npm run e2e`) and two of them still address the old navigation |
 
 ---
 
@@ -81,6 +81,8 @@ pip install -r requirements-platform.txt -r requirements-api.txt
 python scripts/load.py --source data/raw/online_retail_II.xlsx
 
 # 2. populate the read models and create the first account
+APP_BOOTSTRAP_EMAIL=analyst@example.com \
+APP_BOOTSTRAP_PASSWORD=correct-horse-battery \
 python scripts/bootstrap.py                 # --as-of defaults to the latest fact date
                                             # --skip-forecast skips fitting and publishing the forecast
 
@@ -94,6 +96,11 @@ cd web && VITE_API_BASE=http://localhost:8000 \
   VITE_API_EMAIL=analyst@example.com \
   VITE_API_PASSWORD=correct-horse-battery npm run dev
 ```
+
+Those two variables are the ones the compose path sets, so the account is
+`analyst@example.com` / `correct-horse-battery` on both routes and step 4 can sign in.
+Leave them unset and `scripts/bootstrap.py` creates `admin@example.com` with a generated
+password that it prints once, storing only the hash.
 
 Step 2 is the step that did not exist. A load writes facts and stops, so before
 `scripts/bootstrap.py` a freshly loaded database served empty segments, empty cohorts and
@@ -151,6 +158,16 @@ dashboard that read them are no longer in the working tree; they are kept, uncha
 [`v1-original-analysis`](https://github.com/alyelhalawany/online-retail-analytics/tree/v1-original-analysis)
 on the same repository. Everything below is what that work established, now served by the
 service and the interface in this tree.
+
+The original analysis reproduces from the tag, which carries its own requirements file
+and the notebooks and dashboard the commands below run:
+
+```bash
+git clone https://github.com/AlyEl-Halawany/online-retail-analytics.git
+cd online-retail-analytics
+git checkout v1-original-analysis
+pip install -r requirements.txt
+```
 
 ---
 
@@ -230,31 +247,20 @@ A 30-day onboarding sequence (welcome → tips at day 7 → recommendation at da
 
 ---
 
-## Reproduce
-
-```bash
-git clone https://github.com/AlyEl-Halawany/online-retail-analytics.git
-cd online-retail-analytics
-pip install -r requirements.txt
-
-# Download raw data from UCI and place at:
-# data/raw/online_retail_II.csv
-
-python notebooks/01_eda.py
-python notebooks/02_rfm_segmentation.py
-python notebooks/03_clv_prediction.py
-python notebooks/04_forecasting.py
-python notebooks/05_cohort_retention.py
-
-# Run the dashboard
-python app/dashboard.py
-```
-
----
-
 ## Stack
 
-`pandas` · `scikit-learn` · `statsmodels` · `plotly` · `dash` · `matplotlib` · `seaborn`
+**The service** is FastAPI and pydantic, with PyJWT for tokens, argon2-cffi for passwords
+and scipy for the BG/NBD and forecast maths. The churn fit is numpy, in
+`worker/training.py`. That is `requirements-api.txt` on top of `requirements-platform.txt`.
+
+**The warehouse** is Parquet over DuckDB for facts and for state when there is no server
+(`pyarrow`, `duckdb`), and Postgres 16 behind `DATABASE_URL` for identity, state and
+snapshots (`psycopg`). `requirements.txt` is still the research stack the legacy pipelines
+need: `pipelines/legacy_sarimax.py` imports statsmodels, and neither product suite does.
+
+**The interface** is React 19 with TypeScript in strict mode, Vite, react-router-dom 7 and
+d3-array, d3-scale, d3-shape and d3-time for the charts, CSS Modules over two token layers.
+The tests are vitest with Testing Library, and Playwright for the end-to-end specs.
 
 ---
 
@@ -269,25 +275,32 @@ with them. The product serves the foundation's assignment; the difference is pin
 `scripts/check.py`, so it cannot grow without the suite going red. The cohort matrix agrees
 exactly.
 
-**CLV ranks better than it sizes, and no endpoint serves it.** BG/NBD with Gamma-Gamma has
+**CLV ranks better than it sizes.** BG/NBD with Gamma-Gamma has
 the lowest holdout MAE of the candidates (383.15 against 410.64 for trailing-90 and 458.91
 for seasonal naive) and captures 60.0% of actual spend in its top decile. It also
 under-predicts the book by 36% over a 90-day holdout (GBP 1,759,967 predicted against
 2,747,327 actual), its RMSE is worse than seasonal naive (2,021 against 1,636), and three
 of its assumptions fail on this data: a Q4 holdout against a model with no seasonal term,
 invoices treated as independent visits, and repeat frequency correlated with order value
-at 0.19. It is published as an artifact only.
+at 0.19. The service serves it: `GET /executive/clv` returns the model block, `clv` is a
+field on the executive overview and on every customer, and customer 360 shows the expected
+90-day value beside the model that produced it, labelled ranked not sized. Its numbers
+order customers; they never size a budget.
 
 **The forecast is short and wide.** It is fitted on 24 complete months, the winner is a
 seasonal naive rather than anything structural, and the 80% band runs about
 +/-12% at one month and +/-21% at three. Backtest MAE 69,594.86, the same as its own
 reference. It has no exogenous inputs: no price, no marketing, no competitor.
 
-**There is no model training, promotion or drift detection.** Scores are rule-based RFM
-read from the feature snapshot under a constant `model_version` (`rfm-rules-1`). Nothing
-trains a model, nothing promotes one, and no drift metric exists anywhere in the code. The
-only place with candidate selection is the forecast, which backtests and publishes its
-winner.
+**The model layer is one family on one target, and it only moves when someone asks.** The
+registry trains a single logistic regression on 90-day churn; there is no second family,
+and no value model, because BG/NBD already answers value. A candidate exists only because
+someone enqueued a `train_model` job: nothing schedules one, no timer retrains anything, so
+a promoted model keeps scoring until a person runs the trainer again. Drift is measured,
+PSI over every input feature and over the predictions against the window the promoted model
+was trained on, and served at `GET /models/drift`; it is a reading, not a control, and it
+never stops scoring and never triggers a retrain. When nothing is promoted, scores fall
+back to the rule-based RFM signal under a constant `model_version` (`rfm-rules-1`).
 
 **Watchlists raise no alerts.** A watchlist is a named list of customers with a reason.
 `GET /watchlists` returns rules with empty alert fields and `setAlertState` answers 501
@@ -330,7 +343,8 @@ assumed to generalise to another.
 
 ## Platform foundation (W0)
 
-The notebooks, the Dash app and the Power BI report are untouched by this work.
+The Power BI report is untouched by this work; the notebooks and the Dash app live at the
+tag (see "Where this came from"), not in this tree.
 This section documents a separate layer underneath them: a warehouse that can be
 rebuilt from the raw extract, checked against the numbers it publishes, and
 queried by the product.
@@ -537,5 +551,5 @@ python -m worker --once --job-id <id>      # kind: train_model, as_of: 2011-09-0
 | `GET /models/drift/history` | the series |
 | `POST /models/{version}/promote` | promote a version that won its gate (ops admin, audited) |
 
-`docs/adr/0004-churn-model-and-promotion-gate.md` has the reasoning, the gate's
+`docs/adr/0005-churn-model-and-promotion-gate.md` has the reasoning, the gate's
 numbers and what the drift bands mean.
