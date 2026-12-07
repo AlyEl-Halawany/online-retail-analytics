@@ -124,6 +124,13 @@ def main(argv: list[str] | None = None) -> int:
                 now=now,
                 idempotency_key=f"bootstrap:{kind}:{as_of.isoformat()}",
             )
+            # The idempotency key means a second run finds the first run's job.
+            # Re-running a finished job is a conflict, not a redo, so a
+            # bootstrap on an already populated database says so and moves on.
+            if job["status"] == "succeeded":
+                print(f"{kind:<9} {job['job_id']}  already done", flush=True)
+                report["jobs"].append({"kind": kind, "job_id": job["job_id"], "status": "succeeded", "result": job.get("result")})
+                continue
             print(f"{kind:<9} {job['job_id']}  queued", flush=True)
             done = runner.run_job(job["job_id"])
             print(f"{kind:<9} {done['job_id']}  {done['status']}", flush=True)
