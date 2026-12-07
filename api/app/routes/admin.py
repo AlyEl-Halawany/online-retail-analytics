@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.repositories import executive as executive_repo
+from api.repositories import forecast as forecast_repo
 from api.repositories import users as users_repo
 from auth.roles import Action, Principal, Role
 
@@ -51,6 +52,21 @@ def executive_overview(
 ) -> ExecutiveOverview:
     """One call: revenue, mix, concentration, forecast, movement, decisions."""
     return ExecutiveOverview.model_validate(executive_repo.overview(state.db))
+
+
+@router.get("/executive/forecast", openapi_extra=AGGREGATE)
+def executive_forecast(
+    state: AppState = Depends(get_state),
+    principal: Principal = Depends(require(Action.EXECUTIVE_READ)),
+) -> dict:
+    """The published forecast on its own: point, interval, model, training window,
+    backtest error, and the candidates that lost with their numbers.
+
+    The same block is inside ``/executive/overview``; this route exists so a page
+    that draws the forecast does not have to re-read the whole executive view,
+    and so the artifact has an address of its own.
+    """
+    return forecast_repo.read(state.db)
 
 
 @router.get("/admin/users", response_model=UserList, openapi_extra=NONE_LEVEL)

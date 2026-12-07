@@ -3,8 +3,9 @@
 Every figure on this page has to be traceable to a table and a run, so the tests
 compare the response against the fixture's own numbers: revenue is the sum of
 ``segment_daily`` at the latest as_of, the mix shares are those rows divided by
-that total, the forecast is the least-squares line through the three seeded
-runs, and the concentration decision quotes the share that caused it.
+that total, the forecast is the row the forecast service published in
+``forecast_run``/``forecast_point``, and the concentration decision quotes the
+share that caused it.
 
 The other half of the tests are about absence: with the history removed, the
 fields that need it come back null with a reason, and nothing is filled in.
@@ -40,17 +41,53 @@ def test_revenue_and_mix_are_the_segment_aggregates(client, tokens):
     assert body["basis"]["as_of"] == AS_OF.isoformat()
 
 
-def test_the_forecast_is_the_line_through_the_seeded_runs(client, tokens):
+def test_the_forecast_is_the_published_one(client, tokens):
     body = overview(client, tokens).json()
     forecast = body["forecast"]
     assert forecast["available"] is True
-    assert forecast["kind"] == "naive_projection"
-    assert forecast["points_used"] == 3
-    # 6300, 5733, 5166 are exactly linear, so the next point is 6867 and the
-    # interval has no width. A made-up number cannot produce that.
-    assert Decimal(forecast["point"]) == Decimal("6867.0000")
-    assert Decimal(forecast["low"]) == Decimal("6867.0000")
-    assert Decimal(forecast["high"]) == Decimal("6867.0000")
+    assert forecast["kind"] == "rolling_origin_backtest_winner"
+    assert forecast["model"] == "seasonal_naive"
+    assert forecast["model_version"] == "forecast-surface-v1"
+    assert forecast["feature_set_version"] == "fs1"
+    # The training window is the fit's, not the request's.
+    assert forecast["training_window"] == {
+        "start": "2009-12-01",
+        "end": "2011-11-01",
+        "complete_months": 24,
+    }
+    assert forecast["backtest"]["origins"] == 33
+    assert Decimal(forecast["backtest"]["mae"]) == Decimal("69594.8600")
+    assert len(forecast["points"]) == 3
+    first = forecast["points"][0]
+    assert first["target_month"] == "2011-12-01"
+    assert Decimal(first["point"]) == Decimal("758024.3700")
+    assert Decimal(first["low_80"]) < Decimal(first["point"]) < Decimal(first["high_80"])
+    # The losers travel with the winner, with their own numbers.
+    rejected = {row["model"]: row for row in forecast["rejected"]}
+    assert set(rejected) == {"trend_seasonal", "seasonal_naive_drift", "sarimax"}
+    assert Decimal(str(rejected["trend_seasonal"]["mae"])) == Decimal("75255.08")
+    assert rejected["sarimax"]["mape"] == 98.71
+    assert forecast["caveat"]
+    assert forecast["run_id"] == "job-seed-forecast"
+
+
+def test_the_forecast_route_serves_the_same_block(client, tokens):
+    body = overview(client, tokens).json()
+    response = client.get("/executive/forecast", headers=tokens["exec"])
+    assert response.status_code == 200
+    assert response.json()["model"] == body["forecast"]["model"]
+    assert response.json()["points"] == body["forecast"]["points"]
+
+
+def test_a_forecast_that_was_never_published_is_null_with_a_reason(client, tokens, db):
+    from api.tests.fixtures import run
+
+    run(db, "DELETE FROM forecast_point", [])
+    run(db, "DELETE FROM forecast_run", [])
+    body = overview(client, tokens).json()
+    assert body["forecast"]["available"] is False
+    assert "no forecast has been published" in body["forecast"]["reason"]
+    assert any(w.startswith("forecast:") for w in body["warnings"])
 
 
 def test_what_moved_is_a_comparison_against_the_previous_run(client, tokens):
@@ -108,10 +145,11 @@ def test_without_history_the_fields_are_null_and_say_why(client, tokens, db):
     )
     body = overview(client, tokens).json()
     assert body["available"] is True
-    assert body["forecast"]["available"] is False
-    assert "at least 3" in body["forecast"]["reason"]
+    # The forecast is fitted on the fact table and published by the forecast run,
+    # so removing the scoring runs does not remove it. What needs the runs is the
+    # comparison against the previous one, and that goes null and says why.
+    assert body["forecast"]["available"] is True
     assert body["change_since_last_run"]["available"] is False
-    assert any("forecast:" in warning for warning in body["warnings"])
     assert any("change_since_last_run:" in warning for warning in body["warnings"])
     ids = {item["id"] for item in body["decisions"]}
     assert "single_run" in ids

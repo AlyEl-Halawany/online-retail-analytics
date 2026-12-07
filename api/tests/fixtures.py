@@ -343,6 +343,51 @@ def seed_read_models(db: Db, *, now: datetime | None = None, stale: bool = False
                     refreshed,
                 ],
             )
+    # The forecast the executive page reads: one published run and its horizons,
+    # with the real backtest numbers from the 2011-12-09 artifact. Seeded as rows
+    # because that is the only thing the request path is allowed to read.
+    run(
+        db,
+        "INSERT INTO forecast_run (as_of, target_month_end, model, model_version, "
+        "feature_set_version, training_start, training_end, training_months, interval_method, "
+        "backtest_method, backtest_origins, backtest_mae, backtest_mape, backtest_bias, caveat, "
+        "rejected, run_id, computed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        [
+            AS_OF,
+            "2012-02-01",
+            "seasonal_naive",
+            "forecast-surface-v1",
+            "fs1",
+            "2009-12-01",
+            "2011-11-01",
+            24,
+            "empirical 80% band from the winner's own backtest errors at that horizon, "
+            "truncated at zero",
+            "rolling origin, expanding window, horizons 1-3",
+            33,
+            Decimal("69594.8600"),
+            Decimal("0.100595"),
+            Decimal("-17933.6600"),
+            "Twenty-four complete months, two Decembers and a nine-day final month support a "
+            "seasonal-naive projection with a wide empirical band.",
+            '[{"model": "trend_seasonal", "mae": 75255.08, "verdict": "rejected"}, '
+            '{"model": "seasonal_naive_drift", "mae": 78836.32, "verdict": "rejected"}, '
+            '{"model": "sarimax", "mape": 98.71, "verdict": "rejected"}]',
+            "job-seed-forecast",
+            refreshed,
+        ],
+    )
+    for horizon, month, point, low, high in (
+        (1, "2011-12-01", "758024.3700", "639719.4400", "826193.0600"),
+        (2, "2012-01-01", "578836.9400", "454152.2100", "651694.5200"),
+        (3, "2012-02-01", "499447.9000", "370252.1300", "580436.6400"),
+    ):
+        run(
+            db,
+            "INSERT INTO forecast_point (as_of, horizon, target_month, point, low_80, high_80) "
+            "VALUES (?,?,?,?,?,?)",
+            [AS_OF, horizon, month, Decimal(point), Decimal(low), Decimal(high)],
+        )
     for dataset, sla in (
         ("customer_profile", 36.0),
         ("customer_score", 36.0),
