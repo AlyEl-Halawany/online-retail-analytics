@@ -250,6 +250,16 @@ python scripts/bench.py --as-of 2011-12-09 --out bench.json
 database is DuckDB. Facts are Parquet either way (see
 `docs/adr/0001-storage-split.md`).
 
+Every push runs three jobs: the ingest and check suite above, the api and service
+suites (`pytest -q api/tests -m "not postgres"` and `pytest -q services/tests`),
+and the interface's unit tests (`npm ci` and `npm test` in `web/`). Six api tests
+are marked `postgres` and deselected in CI, because each needs a scratch Postgres
+server and a loaded warehouse of its own; they run by hand with
+`ORA_TEST_DATABASE_URL` set. The Playwright pass is not in CI yet: two of its four
+tests still address the previous navigation (`data-testid="rail"`, `nav-budget`,
+`nav-simulation`, `nav-health`), which the read-model fixtures replaced, so it
+stays a local `npm run e2e` until the spec is updated.
+
 ### What it produces, measured
 
 One load of the real extract (1,067,371 rows, 25 months, 2009-12 to 2011-12).
