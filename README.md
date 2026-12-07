@@ -260,11 +260,71 @@ python app/dashboard.py
 
 ## Limitations
 
-- **Single retailer** — patterns are specific to this business. Revenue concentration and seasonal spikes are common in gift retail, but exact numbers shouldn't be assumed to generalise.
-- **No marketing attribution** — the data doesn't include which campaigns customers received, so we can't measure campaign ROI.
-- **No margin data** — revenue is gross (Quantity × Price). High-revenue segments aren't necessarily high-profit if margins differ by category.
-- **CLV model R² = 0.026** — predicting exact future spend is hard in retail. The model's value is in *ranking* customers by value (feature importance: past spend = 93%), not precise prediction.
-- **Short time series** — 25 months of monthly data is at the minimum viable range for seasonal modelling. Forecast confidence intervals are wide; treat them as directional planning input.
+These are the ones that are true today, with the numbers where there are numbers.
+
+**Two paths, and they disagree by 16 customers.** Segments are computed by the foundation
+and again by `services/rfm`. On the 2011-12-09 snapshot 16 customers of 5,853 (0.27%) land
+in a different segment because the two cut quintiles differently, and segment revenue moves
+with them. The product serves the foundation's assignment; the difference is pinned in
+`scripts/check.py`, so it cannot grow without the suite going red. The cohort matrix agrees
+exactly.
+
+**CLV ranks better than it sizes, and no endpoint serves it.** BG/NBD with Gamma-Gamma has
+the lowest holdout MAE of the candidates (383.15 against 410.64 for trailing-90 and 458.91
+for seasonal naive) and captures 60.0% of actual spend in its top decile. It also
+under-predicts the book by 36% over a 90-day holdout (GBP 1,759,967 predicted against
+2,747,327 actual), its RMSE is worse than seasonal naive (2,021 against 1,636), and three
+of its assumptions fail on this data: a Q4 holdout against a model with no seasonal term,
+invoices treated as independent visits, and repeat frequency correlated with order value
+at 0.19. It is published as an artifact only.
+
+**The forecast is short and wide.** It is fitted on 24 complete months, the winner is a
+seasonal naive with drift rather than anything structural, and the 80% band runs about
++/-12% at one month and +/-21% at three. Backtest MAE 69,594.86, the same as its own
+reference. It has no exogenous inputs: no price, no marketing, no competitor.
+
+**There is no model training, promotion or drift detection.** Scores are rule-based RFM
+read from the feature snapshot under a constant `model_version` (`rfm-rules-1`). Nothing
+trains a model, nothing promotes one, and no drift metric exists anywhere in the code. The
+only place with candidate selection is the forecast, which backtests and publishes its
+winner.
+
+**Watchlists raise no alerts.** A watchlist is a named list of customers with a reason.
+`GET /watchlists` returns rules with empty alert fields and `setAlertState` answers 501
+saying why. Nothing computes an alert, and the screen says so rather than inventing one.
+
+**Credit matching is content-based, and most of it is not exact.** Only 34.8% of the 17,586
+credit lines tie to a specific sale line on customer, code, quantity and price. 51.5% match
+on customer and code but not quantity, 1.3% on quantity but not price, and 12.4% match
+nothing at all. Only the exact tier may move a sale line's status; every tier reduces
+revenue.
+
+**Anonymous demand is unattributed.** 8,752 invoices carry no customer id, and GBP
+2,574,124.18 of product revenue has nobody to attribute it to.
+
+**The last month is partial.** The extract ends 2011-12-09, so December 2011 is 9 days of a
+31-day month. Any month-over-month comparison that includes it is wrong.
+
+**The Power BI exports are a dump, not a feed.** `exports/powerbi/*.csv` and
+`scripts/export_powerbi.py` read the state database once and write CSVs. Nothing refreshes
+them, and once they leave the repository nothing says how old they are.
+
+**The container path has not been run.** The compose file and both Dockerfiles are
+reviewed, not executed: no Docker daemon was available where they were written. The
+no-Docker sequence in "Run it" is the one CI exercises on every push.
+
+**The audit log records reads, not risk.** Every customer read, refusal and export is
+recorded and hash-chained, but there is no notion of a high-value customer in it, so "who
+looked at the biggest accounts" is a query against `customer_profile`, not a report the
+product has.
+
+**No margin, no marketing, no visits.** Revenue is quantity times price, so high revenue is
+not high profit. Nothing records which campaign a customer received. There is no visit
+data, only invoices, so first purchase is not first visit.
+
+**One retailer.** All of it describes a UK online gift retailer in 2009 to 2011. Revenue
+concentration and Q4 seasonality are ordinary in that business; the numbers should not be
+assumed to generalise to another.
 
 ---
 
@@ -424,6 +484,9 @@ cancellation from 2010 lands.
   queries; the numbers are in the ADR and in `docs/bench/`.
 - `docs/adr/0002-restatement-semantics.md`: append-only facts, `business_date`
   versus `recorded_at`, and what a restatement is.
+- `docs/runbook.md`: the page for whoever holds the pager: the nightly order and
+  what each step leaves behind when it fails, freshness breaches, backfill and
+  the `clv` state reset, dead-letter recovery, a parity failure, and restore.
 - `cip/ingest/transforms.py`: every dirtiness rule is a named transform that
   reports rows in, rows out, rows dropped and rows flagged. The published row
   counts depend on their order, which is why the order is a tuple and not a
