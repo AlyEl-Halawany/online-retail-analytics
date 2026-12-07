@@ -94,7 +94,7 @@ const SCREENS = (ids) => [
   ['audience-detail', `/audiences/${ids.audience}`],
   ['simulation', '/simulate'],
   ['watchlist', '/watchlist'],
-  ['budget', '/executive'],
+  ['executive', '/executive'],
   ['health', '/health'],
   ['admin', '/admin'],
 ];
