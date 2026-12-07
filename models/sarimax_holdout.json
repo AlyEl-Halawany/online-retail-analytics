@@ -1,0 +1,83 @@
+{
+  "model": "sarimax",
+  "specification": "SARIMAX(1,1,1)(1,0,1,12), no constant",
+  "as_of": "2011-12-09",
+  "design": "one origin, three horizons: the last three complete months held out of the fit. Not a rolling-origin backtest, so it is not scored pair-for-pair with the rolling-origin table; the same series and the same held-out months.",
+  "training_months": 21,
+  "holdout": [
+    {
+      "month": "2011-09-01",
+      "h": 1,
+      "actual": 1011333.16,
+      "point": 333803.0072927276,
+      "ape": 0.6699376422179931,
+      "naive_point": 841538.02,
+      "naive_ape": 0.16789238869612463
+    },
+    {
+      "month": "2011-10-01",
+      "h": 2,
+      "actual": 1061697.93,
+      "point": 42305.93110099522,
+      "ape": 0.9601525726804466,
+      "naive_point": 1068906.61,
+      "naive_ape": 0.006789765522101157
+    },
+    {
+      "month": "2011-11-01",
+      "h": 3,
+      "actual": 1427121.25,
+      "point": -472663.4356382353,
+      "ape": 1.3312006149710374,
+      "naive_point": 1394454.49,
+      "naive_ape": 0.022889968178947662
+    }
+  ],
+  "shipped_spec_95pct": [
+    {
+      "h": 1,
+      "point": 353474.059954779,
+      "low": -236970.70039142517,
+      "high": 943918.8203009831,
+      "training_months": 25
+    },
+    {
+      "h": 2,
+      "point": 312876.97587452177,
+      "low": -375377.04942597786,
+      "high": 1001131.0011750214,
+      "training_months": 25
+    },
+    {
+      "h": 3,
+      "point": 370908.5486787366,
+      "low": -448031.18735723797,
+      "high": 1189848.2847147111,
+      "training_months": 25
+    }
+  ],
+  "complete_months_95pct": [
+    {
+      "h": 1,
+      "point": 1317559.4756555082,
+      "low": 862981.8521011608,
+      "high": 1772137.0992098558,
+      "training_months": 24
+    },
+    {
+      "h": 2,
+      "point": 1483217.988744336,
+      "low": 1025570.4453581728,
+      "high": 1940865.5321304991,
+      "training_months": 24
+    },
+    {
+      "h": 3,
+      "point": 1544580.975500642,
+      "low": 1081986.473005646,
+      "high": 2007175.4779956383,
+      "training_months": 24
+    }
+  ],
+  "generated_by": "python -m pipelines.legacy_sarimax --as-of 2011-12-09"
+}
