@@ -45,6 +45,20 @@ STEPS: tuple[tuple[str, dict], ...] = (
     ("cohort", {}),
 )
 
+#: The one campaign scenario a cold start runs, so the executive page has a
+#: scenario to show instead of four empty money columns. It is a planning
+#: projection from a named assumption table (``planning-assumptions-1``: 4%
+#: incremental response to email at a 10% discount, bracketed 0.2x to 2x), not a
+#: measured lift, and the stored row carries that in its model block and
+#: warnings. The segment is the one the analysis memo's first recommendation
+#: targets.
+DEFAULT_SCENARIO = {
+    "audience_name": "Cold-start scenario: at-risk customers",
+    "segment": "at_risk",
+    "channel": "email",
+    "discount_pct": 10.0,
+}
+
 
 def latest_business_date(settings: Settings) -> date:
     con = duck.connect(settings.paths())
@@ -77,6 +91,37 @@ def ensure_account(db, *, email: str | None, password: str | None) -> dict | Non
     return {"email": email, "password": password if generated else None}
 
 
+def ensure_simulation(db) -> dict | None:
+    """Run the default scenario once, so the product has one to show."""
+    from api.repositories import audiences as audiences_repo
+    from api.repositories import simulation as simulation_repo
+    from api.repositories.audit import DbAuditLog
+    from auth.policy import scope_for
+
+    if int(db.scalar("SELECT count(*) FROM campaign_simulation") or 0):
+        return None
+    scope = scope_for(Role.ADMIN, None)
+    audit = DbAuditLog(db=db, actor_id="bootstrap", actor_role=Role.ADMIN.value)
+    audience = audiences_repo.create(
+        db,
+        name=DEFAULT_SCENARIO["audience_name"],
+        rule={"segments": [DEFAULT_SCENARIO["segment"]]},
+        state="pinned",
+        scope=scope,
+        audit=audit,
+        created_by="bootstrap",
+    )
+    return simulation_repo.simulate(
+        db,
+        audience=audience,
+        channel=DEFAULT_SCENARIO["channel"],
+        offer={"discount_pct": DEFAULT_SCENARIO["discount_pct"]},
+        scope=scope,
+        audit=audit,
+        requested_by="bootstrap",
+    )
+
+
 def read_model_counts(db) -> dict[str, int]:
     counts = {}
     for table in (
@@ -88,6 +133,8 @@ def read_model_counts(db) -> dict[str, int]:
         "customer_recent_activity",
         "forecast_run",
         "forecast_point",
+        "audience",
+        "campaign_simulation",
     ):
         try:
             counts[table] = int(db.scalar(f"SELECT count(*) FROM {table}") or 0)
@@ -149,6 +196,24 @@ def main(argv: list[str] | None = None) -> int:
             if code != 0:
                 failed = True
                 print("  forecast failed; the executive page will say it has no forecast", file=sys.stderr)
+
+        if not failed:
+            scenario = ensure_simulation(db)
+            if scenario is None:
+                print("scenario  a simulation already exists, left alone", flush=True)
+            elif scenario.get("status") == "ok":
+                report["scenario"] = scenario
+                print(
+                    f"scenario  {scenario['audience_size']:,} customers, "
+                    f"{scenario['channel']} at {DEFAULT_SCENARIO['discount_pct']:.0f}% off: "
+                    f"{scenario['expected_incremental_revenue']} "
+                    f"({scenario['revenue_low']} to {scenario['revenue_high']}) "
+                    f"from {scenario['model']['name']}",
+                    flush=True,
+                )
+            else:
+                failed = True
+                print(f"  scenario refused: {scenario.get('warnings')}", file=sys.stderr, flush=True)
 
         account = ensure_account(db, email=args.email, password=args.password)
         if account:
