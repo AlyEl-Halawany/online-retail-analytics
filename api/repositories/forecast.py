@@ -110,5 +110,12 @@ def read(db: Db, as_of: date | None = None) -> dict:
         "rejected": json.loads(rejected) if isinstance(rejected, str) else rejected,
         "caveat": run["caveat"],
         "run_id": run["run_id"],
-        "computed_at": str(run["computed_at"]) if run["computed_at"] is not None else None,
+        # ISO 8601 with the T and the offset. ``str()`` on a datetime emits a
+        # space where the T belongs, and a timestamp in a non-standard shape is
+        # the kind of thing a reader should not have to notice.
+        "computed_at": (
+            run["computed_at"].isoformat()
+            if hasattr(run["computed_at"], "isoformat")
+            else run["computed_at"]
+        ),
     }
