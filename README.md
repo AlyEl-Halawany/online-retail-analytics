@@ -14,6 +14,12 @@ on screen can be trusted.
 | Screens | 10, each with a light and a dark theme, at 1440 and 420 px |
 | Tests | 48 frontend unit tests in 4 files (`npm test`), plus the service's own suites. The 4 Playwright end-to-end specs are local only (`npm run e2e`) and two of them still address the old navigation |
 
+The data is UCI's [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)
+dataset, by Daqing Chen, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+DOI [10.24432/C5CG6D](https://doi.org/10.24432/C5CG6D). Everything this demo serves is
+derived from it; the cleaning and the read models are this project's, and the authors do
+not endorse this use.
+
 ---
 
 ## Run it
