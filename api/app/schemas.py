@@ -633,6 +633,9 @@ class ExecutiveOverview(ApiModel):
     segment_mix: list[dict[str, Any]] = Field(default_factory=list)
     concentration: dict[str, Any] = Field(default_factory=dict)
     forecast: dict[str, Any] = Field(default_factory=dict)
+    #: The most recent campaign simulation, with the assumptions it used and the
+    #: flag that says it is an assumption rather than a measured lift.
+    simulation: dict[str, Any] = Field(default_factory=dict)
     series: list[dict[str, Any]] = Field(default_factory=list)
     change_since_last_run: dict[str, Any] = Field(default_factory=dict)
     decisions: list[dict[str, Any]] = Field(default_factory=list)

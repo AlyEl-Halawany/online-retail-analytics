@@ -23,6 +23,7 @@ Three of the fields need history to exist at all:
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
@@ -280,6 +281,57 @@ def _decisions(
     return items
 
 
+def _simulation(db: Db) -> dict:
+    """The most recent campaign simulation, with the assumptions it used.
+
+    A simulation is a planning projection from a named assumption table, not a
+    fitted response model, and this block says so in its own field so a reader
+    never has to know that from a footnote. When none has been run the money
+    columns stay absent rather than zero: an unknown budget and a zero budget
+    are different statements.
+    """
+    row = db.one(
+        "SELECT simulation_id, audience_id, channel, offer, assumption_version, "
+        "expected_incremental_revenue, revenue_low, revenue_high, confidence, status, "
+        "basis, warnings, requested_by, created_at FROM campaign_simulation "
+        "ORDER BY created_at DESC LIMIT 1"
+    )
+    if row is None:
+        return {
+            "available": False,
+            "reason": "no campaign simulation has been run against this book",
+            "assumption_not_measured": True,
+        }
+    name = db.scalar(
+        "SELECT name FROM audience WHERE audience_id = " + db.placeholder,
+        [row["audience_id"]],
+    )
+    return {
+        "available": True,
+        "simulation_id": row["simulation_id"],
+        "audience_id": row["audience_id"],
+        "audience_name": name,
+        "channel": row["channel"],
+        "offer": json.loads(row["offer"] or "{}"),
+        "assumption_version": row["assumption_version"],
+        "expected_incremental_revenue": _money(row["expected_incremental_revenue"]),
+        "revenue_low": _money(row["revenue_low"]),
+        "revenue_high": _money(row["revenue_high"]),
+        "confidence": None if row["confidence"] is None else float(row["confidence"]),
+        "status": row["status"],
+        "basis": json.loads(row["basis"] or "{}"),
+        "warnings": json.loads(row["warnings"] or "[]"),
+        "requested_by": row["requested_by"],
+        "created_at": row["created_at"].isoformat() if row["created_at"] else None,
+        # The one field a reader needs: this is an assumption, not a measured lift.
+        "assumption_not_measured": True,
+        "note": (
+            "a planning projection from a named, versioned assumption table, not a fitted "
+            "response model; the range is the honest part of the answer"
+        ),
+    }
+
+
 def overview(db: Db, *, now: datetime | None = None) -> dict:
     clock = now or datetime.now(timezone.utc)
     points = history(db)
@@ -358,6 +410,7 @@ def overview(db: Db, *, now: datetime | None = None) -> dict:
         "segment_mix": segment_mix,
         "concentration": concentration,
         "forecast": forecast,
+        "simulation": _simulation(db),
         "series": series,
         "change_since_last_run": change,
         "decisions": _decisions(
