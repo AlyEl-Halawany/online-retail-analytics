@@ -31,6 +31,9 @@ from ..settings import Settings
 SQL_DIR = Path(__file__).resolve().parent.parent / "sql"
 SCHEMA_PATH = SQL_DIR / "app_schema.sql"
 SCHEMA_POSTGRES_PATH = SQL_DIR / "app_schema_postgres.sql"
+#: The CLV read model, applied by ``apply_schema`` right after the app schema.
+CLV_SCHEMA_PATH = SQL_DIR / "clv_schema.sql"
+CLV_SCHEMA_POSTGRES_PATH = SQL_DIR / "clv_schema_postgres.sql"
 
 #: Tables the app tier owns. Used by the test fixtures to reset between tests
 #: and by nothing else; a reset in application code would be a bug.
@@ -218,6 +221,13 @@ class Db:
         if self.engine == "postgres":
             for statement in split_sql(SCHEMA_POSTGRES_PATH.read_text(encoding="utf-8")):
                 self.execute(statement)
+        # The CLV read model ships in its own script so two workstreams can add
+        # tables without editing the same file. Applied here, after the app
+        # schema, so the request path always has it.
+        for path in (CLV_SCHEMA_PATH, CLV_SCHEMA_POSTGRES_PATH):
+            if path.exists():
+                for statement in split_sql(path.read_text(encoding="utf-8")):
+                    self.execute(statement)
 
     def truncate_app_tables(self) -> None:
         """Test and local-reset helper. Not reachable from the API."""

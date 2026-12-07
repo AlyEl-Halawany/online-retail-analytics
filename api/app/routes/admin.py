@@ -16,6 +16,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from api.repositories import clv as clv_repo
 from api.repositories import executive as executive_repo
 from api.repositories import forecast as forecast_repo
 from api.repositories import users as users_repo
@@ -67,6 +68,21 @@ def executive_forecast(
     and so the artifact has an address of its own.
     """
     return forecast_repo.read(state.db)
+
+
+@router.get("/executive/clv", openapi_extra=AGGREGATE)
+def executive_clv(
+    state: AppState = Depends(get_state),
+    principal: Principal = Depends(require(Action.EXECUTIVE_READ)),
+) -> dict:
+    """The published CLV model on its own: specification, version, training
+    window, holdout error against its baselines, every candidate that was
+    scored, and the caveat. The same block is inside ``/executive/overview``.
+
+    It is aggregate-only - no customer rows pass through it - so the executive
+    role can read it.
+    """
+    return clv_repo.run(state.db)
 
 
 @router.get("/admin/users", response_model=UserList, openapi_extra=NONE_LEVEL)
