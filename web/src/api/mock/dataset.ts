@@ -11,7 +11,10 @@
  * makes "the product has no such number" a compile error at the point of use, rather than
  * a plausible zero that reaches a chart.
  */
+import clvFile from './data/clv.json';
+import clvModelFile from './data/clv-model.json';
 import cohortsFile from './data/cohorts.json';
+import executiveFile from './data/executive.json';
 import forecastFile from './data/forecast.json';
 import customersFile from './data/customers.json';
 import healthFile from './data/health.json';
@@ -330,3 +333,79 @@ export interface ForecastFile {
 }
 
 export const FORECAST = forecastFile as unknown as ForecastFile;
+
+/* --------------------------------------------------------------- executive ---- */
+
+/** The executive overview exactly as the service returned it, simulation block included. */
+export interface ExecutiveFile {
+  available: boolean;
+  reason: string | null;
+  window: { as_of: string; runs_considered: number; segment_version: string; run_id: string };
+  revenue: { net: string; customers: number; avg_revenue_per_customer: string };
+  segment_mix: { segment: string; customers: number; revenue_net: string; revenue_share: number }[];
+  concentration: { available: boolean; top_customers: number; customers: number; share: number };
+  forecast: ForecastFile;
+  simulation: {
+    available: boolean;
+    audience_name: string | null;
+    channel: string | null;
+    expected_incremental_revenue: string | null;
+    revenue_low: string | null;
+    revenue_high: string | null;
+    confidence: number | null;
+    assumption_version: string | null;
+    assumption_not_measured: boolean;
+    note: string | null;
+    warnings: string[];
+  } | null;
+  warnings: string[];
+}
+
+export const EXECUTIVE = executiveFile as unknown as ExecutiveFile;
+
+/* --------------------------------------------------------------------- clv ---- */
+
+/** Per-customer expected 90-day value and survival probability, keyed by customer id. */
+export const CLV = clvFile as unknown as Record<
+  string,
+  { expected_90d_value: string; p_alive: number }
+>;
+
+/** The value model behind those numbers: what it is, and what it cannot do. */
+export interface ClvModelFile {
+  available: boolean;
+  kind: string;
+  as_of: string;
+  model: string;
+  model_version: string;
+  feature_set_version: string;
+  training_window: {
+    features_at: string;
+    horizon_days: number;
+    customers_scored: number;
+    customers_excluded_no_tenure: number;
+  };
+  holdout: { window: string; customers: number; method: string };
+  backtest: {
+    mae: string;
+    rmse: string;
+    spearman: number;
+    top_decile_capture: number;
+    bias_share: number;
+    baseline_model: string;
+    baseline_mae: string;
+  };
+  candidates: Record<string, unknown>;
+  caveat: string;
+  run_id: string;
+  computed_at: string;
+}
+
+export const CLV_MODEL = clvModelFile as unknown as ClvModelFile;
+
+/** A customer's value row, or null when the model did not score that customer. */
+export function clvFor(customerId: string): { expected: number | null; pAlive: number | null } {
+  const row = CLV[customerId];
+  if (!row) return { expected: null, pAlive: null };
+  return { expected: money(row.expected_90d_value), pAlive: row.p_alive };
+}

@@ -326,6 +326,12 @@ export interface CustomerRow {
   avgOrderValue: number | null;
   /** Null when no model produced a value band. The service publishes none per customer. */
   value90: { p10: number; p50: number; p90: number } | null;
+  /**
+   * Expected 90-day value from the served value model, null when the model did not score this
+   * customer. A ranking signal, not a forecast of what they will spend: the model under-states
+   * level, which is why the caveat travels with it.
+   */
+  expected90dValue: number | null;
   /** Probability the customer is still alive, or null when no model published one. */
   pAlive: number | null;
   lastOrderAt: IsoDate;
@@ -381,7 +387,11 @@ export interface CustomerProfile {
     m: number;
     pAlive: number | null;
     value90: { p10: number; p50: number; p90: number } | null;
+    /** Expected 90-day value from the served value model, null when it did not score them. */
+    expected90dValue: number | null;
   };
+  /** The value model behind those two numbers, with the caveat in the service's words. */
+  valueModel: { model: string; modelVersion: string; caveat: string } | null;
   segment: { id: SegmentId; name: string; since: IsoDate; previous: string | null };
   segmentHistory: { month: Month; segmentName: string; changed: boolean }[];
   transactions: TransactionLine[];
@@ -644,8 +654,34 @@ export interface ExecutiveBrief {
   reason: string | null;
   /** Total retention budget under discussion, null when the service does not set one. */
   budget: number | null;
-  /** Revenue at risk in the next 90 days, null when the service does not publish it. */
+  /**
+   * Revenue at risk in the next 90 days, null when the service does not publish it. It stays
+   * null here: no churn probability is served to this page yet, so it publishes no risk
+   * figure. What it does publish is the at-risk segment's own revenue, which is `atRisk` and
+   * is not the same thing.
+   */
   revenueAtRisk: number | null;
+  /** The at-risk segment's own net revenue over the window, straight from segment_daily. */
+  atRisk: { segment: string; customers: number; net: number } | null;
+  /** The planning projection the service publishes from a named assumption table. */
+  simulation: {
+    available: boolean;
+    audienceName: string | null;
+    channel: string | null;
+    expected: number | null;
+    low: number | null;
+    high: number | null;
+    confidence: number | null;
+    assumptionVersion: string | null;
+    /** True when the numbers come from an assumption table rather than a measured response. */
+    assumptionNotMeasured: boolean;
+    note: string | null;
+    warnings: string[];
+  } | null;
+  /** What the service wants a reader to know about this response. */
+  warnings: string[];
+  /** The value model, named, with its caveat. Never summed: ranking is the supported use. */
+  valueModel: { model: string; modelVersion: string; caveat: string } | null;
   lines: BudgetLine[];
   /** What the numbers do not support. Rendered on the same screen as the numbers. */
   notSupported: string[];

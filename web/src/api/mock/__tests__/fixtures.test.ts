@@ -204,9 +204,32 @@ describe('customers', () => {
       expect(profile.transactions).toHaveLength(0);
       expect(profile.transactionTotal).toBe(0);
       expect(profile.identities).toHaveLength(1);
+      // The value model is served, so these two are real numbers, and the recommendation is
+      // still the honest "no recommendation model" one: a ranking signal is not a lift model.
       expect(profile.scores.value90).toBeNull();
-      expect(profile.scores.pAlive).toBeNull();
+      expect(profile.scores.pAlive).not.toBeNull();
+      expect(profile.scores.expected90dValue).not.toBeNull();
+      expect(profile.valueModel?.modelVersion).toBe('clv-bgnbd-gg-v1');
     }
+  });
+});
+
+describe('value model', () => {
+  it('scores customers and names the model, and is never summed into a headline', async () => {
+    const page = await api.listCustomers({ limit: 25 });
+    expect(page.rows.some((row) => row.expected90dValue !== null)).toBe(true);
+
+    const first = page.rows[0];
+    const profile = await api.getCustomer(first?.id ?? '');
+    expect(profile.valueModel?.modelVersion).toBe('clv-bgnbd-gg-v1');
+    expect(profile.scores.pAlive).not.toBeNull();
+
+    const brief = await api.getExecutiveBrief();
+    // The executive page names the model and its caveat. It carries no total expected value:
+    // the model under-states level by 35.9%, so a sum would be a wrong number with a currency
+    // sign in front of it.
+    expect(brief.valueModel?.caveat).toMatch(/order customers, not to size a budget/i);
+    expect(brief.revenueAtRisk).toBeNull();
   });
 });
 

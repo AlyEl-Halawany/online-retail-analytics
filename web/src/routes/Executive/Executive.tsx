@@ -166,58 +166,59 @@ export function ExecutiveRoute() {
       )}
       {brief.data && (
         <div className={styles.stack}>
+          {brief.data.warnings.length > 0 && (
+            <Note title="What this response cannot compare" tone="info" testId="brief-warnings">
+              {brief.data.warnings.join(' ')}
+            </Note>
+          )}
+
           <div className="pbi-kpi-row">
             <div className="pbi-kpi">
-              <span className="pbi-kpi-label">Budget under discussion</span>
-              <span className="pbi-kpi-value">{numberOrUnknown(brief.data.budget, money)}</span>
-              <span className="pbi-kpi-hint">this month, retention only</span>
-            </div>
-            <div className="pbi-kpi">
-              <span className="pbi-kpi-label">Revenue at risk, 90 days</span>
-              <span className="pbi-kpi-value">{numberOrUnknown(brief.data.revenueAtRisk, money)}</span>
-              <span className="pbi-kpi-hint">if nothing is done</span>
-            </div>
-            <div className="pbi-kpi">
-              <span className="pbi-kpi-label">Proposed spend</span>
+              <span className="pbi-kpi-label">At Risk segment, net revenue</span>
               <span className="pbi-kpi-value">
-                {numberOrUnknown(
-                  brief.data.lines.reduce<number | null>(
-                    (sum, line) => (sum === null || line.proposedSpend === null ? sum : sum + line.proposedSpend),
-                    null,
-                  ),
-                  money,
-                )}
+                {numberOrUnknown(brief.data.atRisk?.net ?? null, money)}
               </span>
-              <span className="pbi-kpi-hint">across {brief.data.lines.length} levers</span>
+              <span className="pbi-kpi-hint">
+                {brief.data.atRisk
+                  ? `${count(brief.data.atRisk.customers)} customers, whole window`
+                  : 'no segment revenue published'}{' '}
+                · the segment's own revenue, not a computed risk figure
+              </span>
             </div>
             <div className="pbi-kpi">
-              <span className="pbi-kpi-label">Incremental, total range</span>
+              <span className="pbi-kpi-label">Incremental, planning range</span>
               <span className="pbi-kpi-value" data-size="sm">
-                {numberOrUnknown(
-                  brief.data.lines.reduce<number | null>(
-                    (sum, line) =>
-                      sum === null || line.incremental === null || line.incremental.low === null
-                        ? sum
-                        : sum + line.incremental.low,
-                    null,
-                  ),
-                  money,
-                )}{' '}
-                -{' '}
-                {numberOrUnknown(
-                  brief.data.lines.reduce<number | null>(
-                    (sum, line) =>
-                      sum === null || line.incremental === null || line.incremental.high === null
-                        ? sum
-                        : sum + line.incremental.high,
-                    null,
-                  ),
-                  money,
-                )}
+                {numberOrUnknown(brief.data.simulation?.low ?? null, money)} -{' '}
+                {numberOrUnknown(brief.data.simulation?.high ?? null, money)}
               </span>
-              <span className="pbi-kpi-hint">not a sum of independent bets</span>
+              <span className="pbi-kpi-hint">
+                from{' '}
+                {brief.data.simulation?.assumptionVersion ?? 'an assumption table it does not name'}{' '}
+                · expected{' '}
+                {numberOrUnknown(brief.data.simulation?.expected ?? null, money)} · confidence{' '}
+                {brief.data.simulation?.confidence ?? 'not published'}
+              </span>
             </div>
           </div>
+
+          {brief.data.simulation?.warnings.map((warning) => (
+            <Note key={warning} title="About the incremental range" tone="warn" testId="simulation-warning">
+              {warning}
+            </Note>
+          ))}
+
+          {brief.data.valueModel && (
+            <p className={styles.proseSm} data-testid="value-model">
+              {brief.data.valueModel.model} {brief.data.valueModel.modelVersion} scores expected
+              90-day value per customer. {brief.data.valueModel.caveat}
+            </p>
+          )}
+
+          <p className={styles.proseSm} data-testid="no-budget">
+            No budget is set for this month and nothing on this page proposes spend. The service
+            publishes neither, so the two tiles that used to stand here are gone rather than
+            filled from the planning projection beside them.
+          </p>
 
           <Section
             label="THE PROJECTION"
@@ -298,15 +299,17 @@ export function ExecutiveRoute() {
             </>
           )}
 
-          <Table
-            columns={columns}
-            rows={brief.data.lines}
-            getRowId={(line) => line.id}
-            rowTestId={(line) => `budget-row-${line.id}`}
-            caption="Proposed budget lines with incremental ranges and sensitivity"
-            ariaLabel="Budget allocation"
-            testId="budget-table"
-          />
+          {brief.data.lines.length > 0 && (
+            <Table
+              columns={columns}
+              rows={brief.data.lines}
+              getRowId={(line) => line.id}
+              rowTestId={(line) => `budget-row-${line.id}`}
+              caption="Proposed budget lines with incremental ranges and sensitivity"
+              ariaLabel="Budget allocation"
+              testId="budget-table"
+            />
+          )}
 
           <div className={styles.split}>
             <div className={styles.stack}>
@@ -349,16 +352,20 @@ export function ExecutiveRoute() {
                 </ul>
               </div>
 
-              <Rule />
-              <div className={styles.asideBlock}>
-                <span className={styles.asideTitle}>Reading the efficiency column</span>
-                <p className={styles.proseSm}>
-                  Per-pound return is incremental revenue divided by proposed spend, at the same
-                  priors the simulator uses. Two lines are not additive: mailing both audiences
-                  reaches some of the same people, and the ranges above are per-line, not for the
-                  portfolio.
-                </p>
-              </div>
+              {brief.data.lines.length > 0 && (
+                <>
+                  <Rule />
+                  <div className={styles.asideBlock}>
+                    <span className={styles.asideTitle}>Reading the efficiency column</span>
+                    <p className={styles.proseSm}>
+                      Per-pound return is incremental revenue divided by proposed spend, at the
+                      same priors the simulator uses. Two lines are not additive: mailing both
+                      audiences reaches some of the same people, and the ranges above are per-line,
+                      not for the portfolio.
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 

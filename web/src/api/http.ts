@@ -443,6 +443,7 @@ export class HttpApi implements RetailApi {
           // The HTTP mapping does not read a trend ratio yet; null is what an
           // unpopulated field looks like, not a flat trend.
           trendRatio: null,
+          expected90dValue: null,
           flags: [],
         });
       }
@@ -487,6 +488,7 @@ export class HttpApi implements RetailApi {
         revenue: num(profile?.monetary_net) ?? 0,
       })),
       identityNote: dto.identity.note,
+      valueModel: null,
       scores: {
         recencyDays: int(profile?.recency_days),
         frequency: int(profile?.frequency_orders),
@@ -497,6 +499,8 @@ export class HttpApi implements RetailApi {
         pAlive: score('p_alive'),
         // No value band is published per customer.
         value90: null,
+        // The HTTP mapping does not read the value model's per-customer output yet.
+        expected90dValue: null,
       },
       segment: {
         id: dto.segments[0]?.segment ?? '',
@@ -704,6 +708,10 @@ export class HttpApi implements RetailApi {
       month: monthOf(dto.window),
       available: dto.available,
       reason: dto.reason,
+      atRisk: null,
+      simulation: null,
+      warnings: [],
+      valueModel: null,
       revenue: {
         net: num(revenue.net as string | undefined),
         customers: num(revenue.customers as number | undefined),

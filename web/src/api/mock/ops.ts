@@ -13,7 +13,7 @@ import type {
   WatchRule,
 } from '../contract';
 import { buildForecast } from './forecast';
-import { HEALTH, REVENUE, RUNS, SEGMENTS, money, segmentLabel } from './dataset';
+import { CLV_MODEL, EXECUTIVE, HEALTH, REVENUE, RUNS, SEGMENTS, money, segmentLabel } from './dataset';
 import type { FixtureCustomer } from './customers';
 import { ROLE_GRANTS } from '@/app/session';
 import type { Role } from '../contract';
@@ -230,9 +230,40 @@ export function buildExecutive(basis: ScoreBasis, _customers: FixtureCustomer[])
     reason: null,
     budget: null,
     revenueAtRisk: null,
+    atRisk: (() => {
+      const row = SEGMENTS.segments.find((r) => r.segment === 'at_risk');
+      const net = money(row?.revenue_net);
+      if (!row || net === null) return null;
+      return { segment: segmentLabel(row.segment), customers: row.customers, net };
+    })(),
+    simulation: (() => {
+      const sim = EXECUTIVE.simulation;
+      if (!sim?.available) return null;
+      return {
+        available: true,
+        audienceName: sim.audience_name,
+        channel: sim.channel,
+        expected: money(sim.expected_incremental_revenue),
+        low: money(sim.revenue_low),
+        high: money(sim.revenue_high),
+        confidence: sim.confidence,
+        assumptionVersion: sim.assumption_version,
+        assumptionNotMeasured: sim.assumption_not_measured,
+        note: sim.note,
+        warnings: sim.warnings,
+      };
+    })(),
+    warnings: EXECUTIVE.warnings,
+    valueModel: CLV_MODEL.available
+      ? {
+          model: CLV_MODEL.model,
+          modelVersion: CLV_MODEL.model_version,
+          caveat: CLV_MODEL.caveat,
+        }
+      : null,
     lines: [],
     notSupported: [
-      'Revenue at risk needs a churn model. This service scores recency, frequency and value by rule; it does not predict who leaves, so it does not put a number on it.',
+      "No churn probability is served to this page yet. The service scores recency, frequency and value by rule, and until a promoted churn model's scores reach this payload it does not put a number on who leaves.",
       'A proposed budget needs campaign economics. Without a cost per contact and an uplift prior from a test, an allocation would be a preference with a currency sign in front of it.',
       'The book total is net of returns and covers product lines only. It is not the sales figure the original analysis published, and the two are not interchangeable.',
     ],

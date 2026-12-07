@@ -60,7 +60,7 @@ export function CustomerListRoute() {
   // offered, because a table whose default sort is an empty field reads as broken rather than
   // as honest. The day the payload carries them, both appear with no further change here.
   const rows = customers.data?.rows ?? [];
-  const hasValue90 = rows.some((row) => row.value90 !== null);
+  const hasValue90 = rows.some((row) => row.expected90dValue !== null);
   const sorts = hasValue90
     ? [{ id: 'value90' as const, label: '90-day value' }, ...SORTS]
     : SORTS;
@@ -142,13 +142,11 @@ export function CustomerListRoute() {
             numeric: true,
             sortKey: 'value90',
             render: (row) =>
-              row.value90 === null ? (
-                <span title="No model published a value band for this customer">unknown</span>
+              row.expected90dValue === null ? (
+                <span title="The value model did not score this customer">not scored</span>
               ) : (
-                <span
-                  title={`p10 ${money(row.value90.p10)} · p50 ${money(row.value90.p50)} · p90 ${money(row.value90.p90)}`}
-                >
-                  {money(row.value90.p50)}
+                <span title="Expected 90-day value from the served value model. It ranks customers; it under-states level, so it is not a budget.">
+                  {money(row.expected90dValue)}
                 </span>
               ),
           },
@@ -468,16 +466,14 @@ export function CustomerDetailRoute() {
               <span className="pbi-kpi-hint">since last invoice</span>
             </div>
             <div className="pbi-kpi">
-              <span className="pbi-kpi-label">90-day value</span>
+              <span className="pbi-kpi-label">Expected 90-day value</span>
               <span className="pbi-kpi-value" data-size="sm">
-                {customer.data.scores.value90
-                  ? `${money(customer.data.scores.value90.p10)} - ${money(customer.data.scores.value90.p90)}`
-                  : 'unknown'}
+                {numberOrUnknown(customer.data.scores.expected90dValue, money)}
               </span>
-              <span className="pbi-kpi-hint">
-                {customer.data.scores.value90
-                  ? `median ${money(customer.data.scores.value90.p50)}`
-                  : 'no value band published'}
+              <span className="pbi-kpi-hint" data-testid="value-model-hint">
+                {customer.data.valueModel
+                  ? `${customer.data.valueModel.modelVersion}, ranked not sized`
+                  : 'no value model published'}
               </span>
             </div>
             <div className="pbi-kpi">
@@ -488,6 +484,13 @@ export function CustomerDetailRoute() {
               <span className="pbi-kpi-hint">fixed thresholds, not quintiles</span>
             </div>
           </div>
+
+          {customer.data.valueModel && (
+            <Note title="About the value model" tone="info" testId="value-model-caveat">
+              {customer.data.valueModel.model} {customer.data.valueModel.modelVersion}:{' '}
+              {customer.data.valueModel.caveat}
+            </Note>
+          )}
 
           <div className={styles.splitWide}>
             <div className={styles.stack}>
