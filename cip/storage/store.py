@@ -84,7 +84,15 @@ class Store:
         # and for every dtype including the nullable integer ones.
         payload = payload.astype(object).where(pd.notna(payload), None)
         for column in payload.columns:
-            payload[column] = payload[column].map(_coerce)
+            # A Series.map re-infers the dtype, so a None comes back as NaT or
+            # NaN and the Postgres driver sends it as a value instead of NULL:
+            # NaT lands in a date column as year 48113. Keep the column
+            # object-typed so the None survives all the way to the driver.
+            payload[column] = pd.Series(
+                [_coerce(value) for value in payload[column]],
+                index=payload.index,
+                dtype=object,
+            )
         if self.engine == "duckdb":
             # Registering the frame and selecting from it is one pass; an
             # executemany over a few hundred thousand rows is not. Arrow types
