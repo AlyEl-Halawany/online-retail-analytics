@@ -473,13 +473,24 @@ def _decimal(value) -> Decimal:
 
 
 def _min_date(a, b):
-    values = [v for v in (a, b) if v is not None and v == v]
+    values = [_comparable_date(v) for v in (a, b) if v is not None and v == v]
     return min(values) if values else None
 
 
 def _max_date(a, b):
-    values = [v for v in (a, b) if v is not None and v == v]
+    values = [_comparable_date(v) for v in (a, b) if v is not None and v == v]
     return max(values) if values else None
+
+
+def _comparable_date(value):
+    """One type for the merge.
+
+    The two engines hand dates back differently: DuckDB through pandas gives a
+    Timestamp, Postgres through the driver gives a datetime.date, and Python
+    refuses to order those against each other. The state read is the Postgres
+    side of this merge, so both sides are lifted to Timestamp first.
+    """
+    return value if isinstance(value, pd.Timestamp) else pd.Timestamp(value)
 
 
 def _write_membership(store: Store, products: pd.DataFrame, months: pd.DataFrame, incremental: bool = False) -> None:
