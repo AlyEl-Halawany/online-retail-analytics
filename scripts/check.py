@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from cip.config import paths  # noqa: E402
 from cip.quality.checks import FAIL, run_checks, render  # noqa: E402
+from cip.quality.parity import run_parity  # noqa: E402
 from cip.warehouse import duck  # noqa: E402
 
 
@@ -41,6 +42,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p = paths()
     results = run_checks(paths=p)
+    # The two computation paths have to agree, so the comparison runs here, with
+    # the rest of the suite, rather than as an optional script nobody runs.
+    results += run_parity(paths=p)
     failed = [r for r in results if r.status == FAIL]
 
     if args.json:
