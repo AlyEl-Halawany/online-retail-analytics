@@ -118,12 +118,22 @@ def build_inputs(
     frame = frame.merge(year_ago, on="customer_key", how="left")
     frame["seasonal_naive"] = frame["seasonal_naive"].fillna(0.0)
 
+    return features_at(frame, train_date)
+
+
+def features_at(frame: pd.DataFrame, at: date) -> pd.DataFrame:
+    """The BG/NBD inputs, from one snapshot at one date.
+
+    ``x``, ``t_x``, ``T`` and ``mbar`` are a pure function of the snapshot and
+    the cutoff date, which is why the holdout evaluation and the serving pass
+    share this function instead of each having its own version of the arithmetic.
+    """
+    frame = frame.copy()
     frame["x"] = (frame["frequency_orders"] - 1).clip(lower=0).astype("float64")
     # A customer with no sale has no first purchase (credits and adjustments
     # only). They keep a null tenure and drop out below rather than being dated.
     frame["tenure_days"] = [
-        (train_date - first).days if _is_date(first) else None
-        for first in frame["first_order_date"]
+        (at - first).days if _is_date(first) else None for first in frame["first_order_date"]
     ]
     frame["t_x"] = [
         (last - first).days if _is_date(first) and _is_date(last) else None
