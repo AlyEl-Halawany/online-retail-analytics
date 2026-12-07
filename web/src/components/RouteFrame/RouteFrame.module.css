@@ -1,0 +1,222 @@
+.frame {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--p-space-8);
+  padding: var(--p-space-6) 0 var(--p-space-5);
+  flex-wrap: wrap;
+}
+
+.headerMain {
+  display: grid;
+  gap: var(--p-space-3);
+  min-width: 0;
+}
+
+.title {
+  font-family: var(--p-font-sans);
+  font-size: var(--p-text-xl);
+  font-weight: var(--p-weight-medium);
+  letter-spacing: var(--p-track-tight);
+  line-height: var(--p-leading-tight);
+  color: var(--s-ink);
+}
+
+.description {
+  font-size: var(--p-text-xs);
+  color: var(--s-ink-tertiary);
+  max-width: 74ch;
+  line-height: var(--p-leading-normal);
+}
+
+.headerAside {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--p-space-6);
+  flex-wrap: wrap;
+}
+
+.meta {
+  display: grid;
+  gap: var(--p-space-2);
+  text-align: right;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--p-space-4);
+  flex-wrap: wrap;
+}
+
+.body {
+  display: grid;
+  gap: var(--p-space-8);
+  padding: var(--p-space-6) 0 var(--p-space-11);
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------- skeletons -- */
+
+.shimmer {
+  display: block;
+  background: var(--s-skeleton);
+  border-radius: var(--p-radius-xs);
+  animation: sheen 1.5s var(--p-ease-in-out) infinite;
+}
+
+@keyframes sheen {
+  0%,
+  100% {
+    background-color: var(--s-skeleton);
+  }
+  50% {
+    background-color: var(--s-skeleton-sheen);
+  }
+}
+
+.skeletonTable {
+  display: grid;
+  gap: 0;
+  border-top: var(--p-rule-hair) solid var(--s-rule-strong);
+}
+
+.skeletonHead,
+.skeletonRow {
+  display: grid;
+  grid-template-columns: 2.2fr 1.4fr 1fr 1fr 1.6fr 1fr;
+  gap: var(--p-space-5);
+  align-items: center;
+  padding: var(--p-space-3) 0;
+  border-bottom: var(--p-rule-hair) solid var(--s-rule-faint);
+}
+
+.skeletonHead {
+  border-bottom-color: var(--s-rule);
+  padding: var(--p-space-4) 0;
+}
+
+.skeletonChart {
+  display: grid;
+  gap: var(--p-space-5);
+}
+
+.skeletonAxis {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--p-space-5);
+  height: 240px;
+  border-bottom: var(--p-rule-hair) solid var(--s-rule-strong);
+  padding-bottom: var(--p-space-2);
+}
+
+.skeletonBar {
+  flex: 1;
+  background: var(--s-skeleton);
+  animation: sheen 1.5s var(--p-ease-in-out) infinite;
+}
+
+.skeletonLegend {
+  display: flex;
+  gap: var(--p-space-5);
+}
+
+.skeletonList {
+  display: grid;
+  gap: 0;
+  border-top: var(--p-rule-hair) solid var(--s-rule-strong);
+}
+
+.skeletonListRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 34%);
+  gap: var(--p-space-6);
+  align-items: center;
+  padding: var(--p-space-4) 0;
+  border-bottom: var(--p-rule-hair) solid var(--s-rule-faint);
+}
+
+.skeletonSplit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--p-space-9);
+}
+
+.skeletonCol {
+  display: grid;
+  gap: var(--p-space-4);
+  border-top: var(--p-rule-hair) solid var(--s-rule-strong);
+  padding-top: var(--p-space-4);
+}
+
+.skeletonBrief {
+  display: grid;
+  gap: var(--p-space-6);
+}
+
+/* -------------------------------------------------------------------- error -- */
+
+.errorBox {
+  display: grid;
+  gap: var(--p-space-4);
+  justify-items: start;
+  max-width: 66ch;
+  border-left: var(--p-rule-heavy) solid var(--s-bad);
+  padding: var(--p-space-4) 0 var(--p-space-4) var(--p-space-6);
+}
+
+.errorMessage {
+  font-size: var(--p-text-md);
+  color: var(--s-ink);
+}
+
+.errorMeta {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-2xs);
+  color: var(--s-ink-tertiary);
+}
+
+.retry {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-2xs);
+  letter-spacing: var(--p-track-wide);
+  text-transform: uppercase;
+  border: var(--p-rule-hair) solid var(--s-rule-strong);
+  padding: var(--p-space-2) var(--p-space-5);
+  color: var(--s-ink);
+}
+
+.retry:hover {
+  border-color: var(--s-ink);
+  background: var(--s-ground-hover);
+}
+
+@media (max-width: 860px) {
+  .header {
+    padding-top: var(--p-space-5);
+  }
+
+  .title {
+    font-size: var(--p-text-lg);
+  }
+
+  .skeletonSplit {
+    grid-template-columns: 1fr;
+  }
+
+  .skeletonHead,
+  .skeletonRow {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+
+  .skeletonHead > :nth-child(n + 4),
+  .skeletonRow > :nth-child(n + 4) {
+    display: none;
+  }
+}

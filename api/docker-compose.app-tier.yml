@@ -1,0 +1,63 @@
+# Postgres plus the API plus a worker, for local development.
+#
+# NOT EXECUTED in the environment this branch was written in: there is no
+# Docker daemon there. The schema, the migrations-free DDL and the Postgres
+# test suite were all executed against a real Postgres 16 started directly, so
+# what is unverified here is the container wiring, not the code.
+#
+#   docker compose -f api/docker-compose.app-tier.yml up --build
+#
+# Copy to the repo root to run it (the build context is the repo).
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: cip
+      POSTGRES_PASSWORD: cip
+      POSTGRES_DB: cip
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cip"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://cip:cip@postgres:5432/cip
+      APP_JWT_SECRET: local-dev-secret-change-me
+      APP_EMBEDDED_WORKER: "0"
+      ORA_DATA_DIR: /data/platform
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - warehouse:/data
+
+  worker:
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    command: ["python", "-m", "worker"]
+    environment:
+      DATABASE_URL: postgresql://cip:cip@postgres:5432/cip
+      APP_JWT_SECRET: local-dev-secret-change-me
+      ORA_DATA_DIR: /data/platform
+      APP_WORKER_ID: worker-compose
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - warehouse:/data
+
+volumes:
+  pgdata:
+  warehouse:

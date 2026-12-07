@@ -1,0 +1,164 @@
+/*
+ * LAYER 1 — PRIMITIVES.
+ * Raw, context-free values. Nothing here knows what it is used for. A primitive is
+ * named for what it *is* (a neutral at step 40, a 12px step) and never for a role.
+ * Components must not read layer 1 directly; they read layer 2. The only exception
+ * is a chart, which needs a ramp rather than a role.
+ */
+
+:root {
+  /* Neutral ramp: warm-shifted, so the light ground reads as paper rather than as
+     a screen. Steps are perceptually spaced, not evenly spaced in sRGB. */
+  --p-neutral-0: #ffffff;
+  --p-neutral-25: #fbfaf7;
+  --p-neutral-50: #f6f5f2;
+  --p-neutral-75: #f1efea;
+  --p-neutral-100: #eae8e2;
+  --p-neutral-150: #e1ded7;
+  --p-neutral-200: #d7d3ca;
+  --p-neutral-300: #bfbab0;
+  --p-neutral-400: #a19b90;
+  --p-neutral-500: #7d7770;
+  /* 550 exists because 500 clears only 4.06:1 on the light ground, which is below AA
+     for the small mono labels that use it. */
+  --p-neutral-550: #736e67;
+  --p-neutral-600: #5c5852;
+  --p-neutral-700: #43403b;
+  --p-neutral-800: #2b2926;
+  --p-neutral-850: #232120;
+  --p-neutral-900: #1a1917;
+  --p-neutral-925: #151413;
+  --p-neutral-950: #100f0e;
+  --p-neutral-1000: #000000;
+
+  /* Cool neutral ramp, used for the dark ground so it does not read as brown. */
+  --p-slate-50: #f4f6f7;
+  --p-slate-100: #e6e9ec;
+  --p-slate-300: #aeb6bd;
+  --p-slate-500: #767f87;
+  --p-slate-700: #3a4249;
+  --p-slate-800: #262c31;
+  --p-slate-850: #1e2428;
+  --p-slate-900: #171c1f;
+  --p-slate-925: #13171a;
+  --p-slate-950: #0e1214;
+
+  /* Accent: deep pine. Chosen because it is legible as text at 4.5:1 on paper and
+     does not collide with any signal colour (good/warn/bad are greener, amber, red). */
+  --p-pine-300: #8fc8ba;
+  --p-pine-400: #5fb2a0;
+  --p-pine-500: #2f8471;
+  --p-pine-600: #1c6555;
+  --p-pine-700: #14504a;
+  --p-pine-800: #0f3d38;
+
+  /* Signals. Each has a text-safe step and a fill step. */
+  --p-good-300: #7fd0a2;
+  --p-good-500: #2f8a5c;
+  --p-good-700: #16603f;
+  --p-warn-300: #e8c37a;
+  --p-warn-500: #b4832a;
+  --p-warn-700: #7a5200;
+  --p-bad-300: #f3a196;
+  --p-bad-500: #cf5346;
+  --p-bad-700: #8e2318;
+  --p-info-300: #9dbbeb;
+  --p-info-500: #4f78bd;
+  --p-info-700: #2a4e86;
+
+  /* Categorical series ramp. Ordered so that adjacent series differ in lightness as
+     well as hue; the palette is checked for deuteranope separation in
+     src/design/__tests__/charts.test.ts. */
+  --p-series-1: #1b4b43;
+  --p-series-2: #8a4b12;
+  --p-series-3: #3b3f8c;
+  --p-series-4: #7a1f4e;
+  --p-series-5: #4a5a1e;
+  --p-series-6: #1e4f6b;
+
+  --p-series-1-d: #7fd1bc;
+  --p-series-2-d: #e2a06a;
+  --p-series-3-d: #a0a6f0;
+  --p-series-4-d: #ee8fb8;
+  --p-series-5-d: #bfd06a;
+  --p-series-6-d: #8cc4de;
+
+  /* Sequential ramp for the cohort heatmap. Six steps, monotonic in lightness. */
+  --p-heat-0: #f2f0eb;
+  --p-heat-1: #d8e2d6;
+  --p-heat-2: #aec9b4;
+  --p-heat-3: #7aab90;
+  --p-heat-4: #478a6c;
+  --p-heat-5: #1d6a4e;
+
+  --p-heat-0-d: #1b2124;
+  --p-heat-1-d: #1f3b34;
+  --p-heat-2-d: #245647;
+  --p-heat-3-d: #2c735c;
+  --p-heat-4-d: #3f9273;
+  --p-heat-5-d: #6fbf9a;
+
+  /* Type scale. A 1.2-ish progression with two deliberate small steps, because a
+     dense analytical table needs 11px and 12px, which most scales skip. */
+  --p-text-3xs: 10px;
+  --p-text-2xs: 11px;
+  --p-text-xs: 12px;
+  --p-text-sm: 13px;
+  --p-text-md: 14px;
+  --p-text-lg: 17px;
+  --p-text-xl: 22px;
+  --p-text-2xl: 29px;
+  --p-text-3xl: 40px;
+
+  --p-leading-none: 1;
+  --p-leading-tight: 1.12;
+  --p-leading-snug: 1.28;
+  --p-leading-normal: 1.5;
+  --p-leading-loose: 1.65;
+
+  --p-weight-regular: 400;
+  --p-weight-medium: 500;
+  --p-weight-semibold: 600;
+
+  --p-track-tight: -0.015em;
+  --p-track-normal: 0;
+  --p-track-wide: 0.04em;
+  --p-track-wider: 0.09em;
+
+  /* Space. 2px base so hairlines and 6px gaps stay on grid. */
+  --p-space-1: 2px;
+  --p-space-2: 4px;
+  --p-space-3: 6px;
+  --p-space-4: 8px;
+  --p-space-5: 12px;
+  --p-space-6: 16px;
+  --p-space-7: 20px;
+  --p-space-8: 24px;
+  --p-space-9: 32px;
+  --p-space-10: 40px;
+  --p-space-11: 56px;
+  --p-space-12: 72px;
+
+  /* Hairlines. 1px is a hairline at 1x; at 2x it is drawn as a 1 device pixel. */
+  --p-rule-hair: 1px;
+  --p-rule-strong: 2px;
+  --p-rule-heavy: 3px;
+
+  --p-radius-none: 0;
+  --p-radius-xs: 2px;
+  --p-radius-sm: 3px;
+
+  --p-motion-fast: 90ms;
+  --p-motion-base: 160ms;
+  --p-motion-slow: 280ms;
+  --p-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --p-ease-in-out: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+
+  --p-z-rail: 10;
+  --p-z-bar: 20;
+  --p-z-popover: 40;
+  --p-z-dialog: 60;
+
+  --p-font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --p-font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
+}

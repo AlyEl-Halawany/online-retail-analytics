@@ -1,0 +1,155 @@
+.rail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--p-space-8);
+  width: var(--s-rail-w);
+  flex: none;
+  padding: var(--p-space-6) var(--p-space-5) var(--p-space-8) 0;
+  border-right: var(--p-rule-hair) solid var(--s-rule);
+  position: sticky;
+  top: var(--s-bar-h);
+  align-self: flex-start;
+  max-height: calc(100vh - var(--s-bar-h));
+  overflow-y: auto;
+}
+
+.list {
+  display: grid;
+  gap: var(--p-space-6);
+}
+
+.group {
+  display: grid;
+  gap: var(--p-space-2);
+}
+
+.groupLabel {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  letter-spacing: var(--p-track-wider);
+  text-transform: uppercase;
+  color: var(--s-ink-quaternary);
+  padding-left: var(--p-space-4);
+}
+
+.groupList {
+  display: grid;
+  gap: 0;
+}
+
+.link {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: var(--p-space-3);
+  padding: var(--p-space-2) var(--p-space-4);
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-xs);
+  color: var(--s-ink-tertiary);
+  text-decoration: none;
+  border-left: var(--p-rule-strong) solid transparent;
+}
+
+.link:hover {
+  color: var(--s-ink);
+  background: var(--s-ground-hover);
+}
+
+.linkActive {
+  color: var(--s-ink);
+  font-weight: var(--p-weight-medium);
+  border-left-color: var(--s-accent);
+  background: var(--s-ground-sunken);
+}
+
+.mark {
+  opacity: 0;
+  color: var(--s-accent);
+  font-size: var(--p-text-3xs);
+  width: 8px;
+  flex: none;
+}
+
+.linkActive .mark {
+  opacity: 1;
+}
+
+.label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.foot {
+  display: grid;
+  gap: var(--p-space-1);
+  padding-left: var(--p-space-4);
+  border-top: var(--p-rule-hair) solid var(--s-rule-faint);
+  padding-top: var(--p-space-4);
+}
+
+.footLine {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  color: var(--s-ink-quaternary);
+  letter-spacing: var(--p-track-wide);
+}
+
+/* Narrow: the rail becomes a horizontal strip above the content. It keeps every
+   destination, because a navigation that collapses into a menu is a navigation that
+   hides the product from the person using it on a laptop at 900px. */
+@media (max-width: 860px) {
+  .rail {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    position: static;
+    max-height: none;
+    border-right: 0;
+    border-bottom: var(--p-rule-hair) solid var(--s-rule);
+    padding: var(--p-space-3) 0;
+    gap: var(--p-space-4);
+    overflow-x: auto;
+  }
+
+  .list {
+    display: flex;
+    gap: var(--p-space-4);
+    align-items: center;
+  }
+
+  .group {
+    display: flex;
+    gap: var(--p-space-4);
+    align-items: center;
+  }
+
+  .groupLabel {
+    display: none;
+  }
+
+  .groupList {
+    display: flex;
+    gap: var(--p-space-1);
+  }
+
+  .link {
+    border-left: 0;
+    border-bottom: var(--p-rule-strong) solid transparent;
+    padding: var(--p-space-2) var(--p-space-3);
+  }
+
+  .linkActive {
+    border-bottom-color: var(--s-accent);
+    background: transparent;
+  }
+
+  .mark {
+    display: none;
+  }
+
+  .foot {
+    display: none;
+  }
+}
