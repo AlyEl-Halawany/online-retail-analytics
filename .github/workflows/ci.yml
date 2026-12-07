@@ -90,9 +90,10 @@ jobs:
       - name: Unit tests (no database)
         run: pytest -q tests -m "not postgres"
 
-      - name: Load, snapshot, checks
+      - name: Load, populate the read models, checks
         run: |
           python scripts/load.py --source "$(ls data/raw/*.xlsx | head -n 1)"
+          python scripts/bootstrap.py --skip-forecast
           python scripts/check.py
 
       - name: Incremental equals full rebuild
