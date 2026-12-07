@@ -1,0 +1,4 @@
+segment_key,segment,segment_version
+at_risk,at_risk,rfm:fs1/hash-seed
+champions,champions,rfm:fs1/hash-seed
+hibernating,hibernating,rfm:fs1/hash-seed
