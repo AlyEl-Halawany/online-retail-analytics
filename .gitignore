@@ -28,5 +28,9 @@ web/.vite/
 .env.local
 .DS_Store
 
-# Landing zone: written by the loader and the fixtures, rebuilt on demand
+# Landing zone: written by the loader and the fixtures, rebuilt on demand.
+# data/platform is the tree ORA_DATA_DIR points at in CI, so the loader's output
+# there needs the same treatment as the root-level zones above.
 data/landing/
+data/platform/landing/
+data/platform/warehouse/
