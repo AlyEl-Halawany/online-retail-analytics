@@ -1,0 +1,342 @@
+.figure {
+  display: grid;
+  gap: var(--p-space-4);
+  margin: 0;
+  min-width: 0;
+}
+
+.figureHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--p-space-6);
+  flex-wrap: wrap;
+}
+
+.figureCaption {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-2xs);
+  letter-spacing: var(--p-track-wide);
+  text-transform: uppercase;
+  color: var(--s-ink-secondary);
+}
+
+.canvas {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.scrollX {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: var(--p-space-2);
+  scrollbar-width: thin;
+}
+
+.scrollX svg {
+  display: block;
+}
+
+/* ------------------------------------------------------------------ legend -- */
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--p-space-6);
+  flex-wrap: wrap;
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  letter-spacing: var(--p-track-normal);
+  color: var(--s-ink-tertiary);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-space-2);
+  white-space: nowrap;
+}
+
+.legendItem svg {
+  display: block;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 5px;
+  background: var(--s-series-1);
+}
+
+.swatch[data-kind='revenue'] {
+  background: var(--s-series-3);
+}
+
+.bandNote {
+  font-size: var(--p-text-2xs);
+  line-height: var(--p-leading-normal);
+  color: var(--s-ink-tertiary);
+  max-width: 88ch;
+  border-left: var(--p-rule-hair) solid var(--s-rule-strong);
+  padding-left: var(--p-space-4);
+}
+
+.readout {
+  display: flex;
+  gap: var(--p-space-5);
+  flex-wrap: wrap;
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  color: var(--s-ink-secondary);
+  min-height: 1.4em;
+}
+
+.readoutKey {
+  color: var(--s-ink);
+}
+
+/* ------------------------------------------------------------------ toggles -- */
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-space-2);
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  letter-spacing: var(--p-track-wide);
+  text-transform: uppercase;
+  color: var(--s-ink-tertiary);
+  padding: var(--p-space-1) var(--p-space-2);
+  border: var(--p-rule-hair) solid transparent;
+}
+
+.toggle:hover {
+  color: var(--s-ink);
+  border-color: var(--s-rule-strong);
+}
+
+.toggle[aria-pressed='true'] {
+  color: var(--s-ink);
+}
+
+/* ------------------------------------------------------------- data details -- */
+
+.dataDetails {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  color: var(--s-ink-tertiary);
+}
+
+.dataDetails summary {
+  cursor: pointer;
+  letter-spacing: var(--p-track-wide);
+  text-transform: uppercase;
+  padding: var(--p-space-1) 0;
+}
+
+.dataDetails summary:hover {
+  color: var(--s-ink);
+}
+
+.dataTable {
+  margin-top: var(--p-space-3);
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 640px;
+}
+
+.dataTable th,
+.dataTable td {
+  text-align: right;
+  padding: var(--p-space-1) var(--p-space-3);
+  border-bottom: var(--p-rule-hair) solid var(--s-rule-faint);
+  font-weight: var(--p-weight-regular);
+}
+
+.dataTable thead th {
+  color: var(--s-ink-quaternary);
+  text-transform: uppercase;
+  letter-spacing: var(--p-track-wide);
+  border-bottom-color: var(--s-rule-strong);
+}
+
+.dataTable th:first-child,
+.dataTable td:first-child {
+  text-align: left;
+  color: var(--s-ink-secondary);
+}
+
+/* ------------------------------------------------------- segment distribution -- */
+
+.axisRow {
+  display: grid;
+  grid-template-columns: minmax(0, 176px) minmax(0, 1fr) 168px;
+  gap: var(--p-space-5);
+  align-items: end;
+  border-bottom: var(--p-rule-hair) solid var(--s-rule-strong);
+  padding-bottom: var(--p-space-1);
+}
+
+.axisLabel {
+  display: block;
+}
+
+.axisTrack {
+  position: relative;
+  display: block;
+  height: 14px;
+}
+
+.axisTick {
+  position: absolute;
+  transform: translateX(-50%);
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  color: var(--s-ink-quaternary);
+  white-space: nowrap;
+}
+
+.axisValueLabel {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  letter-spacing: var(--p-track-wide);
+  text-transform: uppercase;
+  color: var(--s-ink-quaternary);
+  text-align: right;
+}
+
+.segmentRows {
+  display: grid;
+  gap: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.segmentRow {
+  display: grid;
+  grid-template-columns: minmax(0, 176px) minmax(0, 1fr) 168px;
+  gap: var(--p-space-5);
+  align-items: center;
+  padding: var(--p-space-3) 0;
+  border-bottom: var(--p-rule-hair) solid var(--s-rule-faint);
+}
+
+.segmentRow:hover {
+  background: var(--s-ground-hover);
+}
+
+.segmentName {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.segmentLabel {
+  font-size: var(--p-text-xs);
+  color: var(--s-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.segmentRule {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  color: var(--s-ink-quaternary);
+}
+
+.flag {
+  color: var(--s-warn);
+}
+
+.segmentRow[data-flag='small-sample'] .segmentLabel {
+  color: var(--s-ink-secondary);
+}
+
+.barStack {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.barTrack {
+  position: relative;
+  display: block;
+  height: 7px;
+  background: var(--s-ground-inset);
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  min-width: 1px;
+  background: var(--s-series-1);
+}
+
+.barFill[data-kind='revenue'] {
+  background: var(--s-series-3);
+}
+
+.segmentRow[data-flag='small-sample'] .barFill {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 3px,
+    var(--s-ground) 3px 5px
+  );
+}
+
+.segmentValues {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--p-space-3);
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  text-align: right;
+  align-items: baseline;
+}
+
+.segmentCount {
+  color: var(--s-ink-secondary);
+}
+
+.segmentRevenue {
+  color: var(--s-ink);
+  font-size: var(--p-text-2xs);
+}
+
+.segmentShare {
+  color: var(--s-ink-quaternary);
+}
+
+.spark {
+  display: block;
+}
+
+.sparkEmpty {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  color: var(--s-ink-quaternary);
+}
+
+@media (max-width: 860px) {
+  .axisRow,
+  .segmentRow {
+    grid-template-columns: minmax(0, 1fr) 84px;
+  }
+
+  .axisTrack,
+  .axisValueLabel {
+    display: none;
+  }
+
+  .segmentRow .barStack {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .segmentRow .segmentValues {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

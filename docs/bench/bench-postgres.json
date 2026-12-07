@@ -1,0 +1,52 @@
+{
+  "engine": "postgres",
+  "as_of": "2011-12-09",
+  "queries": {
+    "customer_lookup": {
+      "median_ms": 0.35,
+      "min_ms": 0.33,
+      "max_ms": 0.44,
+      "rows": 1
+    },
+    "segment_drilldown": {
+      "median_ms": 0.71,
+      "min_ms": 0.69,
+      "max_ms": 0.79,
+      "rows": 50
+    },
+    "segment_summary": {
+      "median_ms": 1.33,
+      "min_ms": 1.28,
+      "max_ms": 1.37,
+      "rows": 10
+    },
+    "cohort_matrix_parquet": {
+      "median_ms": 677.42,
+      "min_ms": 662.77,
+      "max_ms": 682.4,
+      "rows": 325
+    },
+    "full_rescore_parquet": {
+      "median_ms": 858.06,
+      "min_ms": 852.29,
+      "max_ms": 874.2,
+      "rows": 5876
+    },
+    "cohort_matrix_table": {
+      "median_ms": 368.1,
+      "min_ms": 365.72,
+      "max_ms": 374.79,
+      "rows": 325
+    },
+    "full_rescore_table": {
+      "median_ms": 744.18,
+      "min_ms": 714.51,
+      "max_ms": 768.68,
+      "rows": 5876
+    }
+  },
+  "mirror": {
+    "rows": 1033036,
+    "load_ms": 20053.8
+  }
+}

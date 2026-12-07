@@ -1,0 +1,94 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+import { App } from '../App';
+
+/**
+ * Screen-level tests. These mount the real app, with the real mock behind the real
+ * client, and assert the things a reviewer would check by hand: that the numbers on a
+ * screen agree with each other, that role-shaped navigation is actually shaped, and that
+ * the simulation shows the number it distrusts beside the number it recommends.
+ */
+
+function mount(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+}
+
+describe('segments screen', () => {
+  it('renders the whole book, not a sample', async () => {
+    mount('/segments');
+    const table = await screen.findByTestId('segment-table', {}, { timeout: 8000 });
+    const rows = within(table).getAllByRole('row');
+    // One header row plus every segment.
+    expect(rows.length).toBeGreaterThanOrEqual(9);
+    expect(screen.getByText('5,878')).toBeInTheDocument();
+    expect(screen.getByTestId('cohort-heatmap')).toBeInTheDocument();
+    expect(screen.getByTestId('censoring-note').textContent?.length ?? 0).toBeGreaterThan(40);
+  });
+
+  it('gives an analyst a different set of destinations than an executive', async () => {
+    mount('/segments');
+    await screen.findByTestId('segment-table', {}, { timeout: 8000 });
+    expect(screen.getByTestId('nav-segments')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-health')).toBeInTheDocument();
+    // An analyst has no budget surface and no simulation surface.
+    expect(screen.queryByTestId('nav-budget')).toBeNull();
+    expect(screen.queryByTestId('nav-simulation')).toBeNull();
+  });
+});
+
+describe('customer screen', () => {
+  it('keeps two source identities apart instead of merging them', async () => {
+    mount('/customers?flag=multi-country');
+    const table = await screen.findByTestId('customer-table', {}, { timeout: 8000 });
+    const firstRow = within(table).getAllByTestId(/customer-row-/)[0];
+    expect(firstRow).toBeDefined();
+    const id = firstRow?.getAttribute('data-testid')?.replace('customer-row-', '');
+    expect(id).toBeTruthy();
+
+    mount(`/customers/${id}`);
+    const note = await screen.findByTestId('identity-note', {}, { timeout: 8000 });
+    expect(note.textContent).toMatch(/no key to merge/i);
+    expect(screen.getByTestId('identity-section')).toBeInTheDocument();
+  });
+});
+
+describe('simulation screen', () => {
+  it('puts the naive multiplication next to the incremental range', async () => {
+    const user = userEvent.setup();
+    mount('/simulate');
+    const run = await screen.findByTestId('run-simulation', {}, { timeout: 8000 });
+    // The button is disabled until an audience has loaded and been chosen, which is the
+    // correct behaviour: a simulation with no audience is a division by nothing.
+    await waitFor(() => expect(run).toBeEnabled());
+    await user.click(run);
+    const panel = await screen.findByTestId('naive-vs-honest', {}, { timeout: 8000 });
+    expect(within(panel).getByText(/Incremental, low to high/i)).toBeInTheDocument();
+    expect(screen.getByTestId('not-a-promise')).toBeInTheDocument();
+    expect(screen.getByTestId('caveats').children.length).toBeGreaterThan(1);
+  });
+});
+
+describe('health screen', () => {
+  it('shows the last scoring run and the corrections table', async () => {
+    mount('/health');
+    const corrections = await screen.findByTestId('corrections-table', {}, { timeout: 8000 });
+    expect(within(corrections).getAllByRole('row').length).toBeGreaterThan(3);
+    expect(screen.getByTestId('trust-statement')).toBeInTheDocument();
+    expect(screen.getByTestId('runs-table')).toBeInTheDocument();
+  });
+});
+
+describe('admin screen', () => {
+  it('logs exports with the value at risk', async () => {
+    mount('/admin');
+    const audit = await screen.findByTestId('audit-table', {}, { timeout: 8000 });
+    expect(within(audit).getAllByRole('row').length).toBeGreaterThan(3);
+    expect(screen.getByTestId('roles-table')).toBeInTheDocument();
+  });
+});

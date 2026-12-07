@@ -1,48 +1,94 @@
-# Online Retail II — Customer Analytics
+# Ledger: customer intelligence for a retail book
 
-> RFM segmentation · Customer Lifetime Value · Revenue Forecasting · Cohort Retention  
-> ~1M transactions · UK-based online retailer · Dec 2009 – Dec 2011
+One product, two halves: a FastAPI service that scores 5,878 customers from two years of
+transactions, and a React interface that answers the three questions a retention team
+actually asks: who is worth keeping, what an audience is worth, and whether the numbers
+on screen can be trusted.
 
-[![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](https://python.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-
----
-
-## The Business Problem
-
-A UK gift retailer has two years of transaction history and no systematic view of which customers are driving revenue, which are at risk of churning, or where retention budget should go.
-
-**Question:** Which customers are highest-value, which are lapsing, and where should retention investment go to get the best return?
-
----
-
-## Dataset
+![Segment explorer, dark](web/docs/screenshots/segments-dark-1440.png)
 
 | | |
 |---|---|
-| Source | [UCI ML Repository — Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) |
-| Raw rows | 1,067,371 |
-| After cleaning | 779,425 rows · 5,878 customers · GBP 17.4M revenue |
-| Period | Dec 2009 – Dec 2011 (25 months) |
-| Countries | 40+ |
-
-**What was removed and why:**
-- 243,007 rows with no CustomerID — can't build customer-level metrics without an ID
-- 18,744 cancelled orders — negative quantities corrupt monetary metrics
-- 26,124 exact duplicates
+| Customers scored | 5,878 from 779,425 cleaned transaction lines |
+| Revenue in the book | GBP 17.4M net over 25 months (Dec 2009 – Dec 2011) |
+| Screens | 10, each with a light and a dark theme, at 1440 and 420 px |
+| Tests | 43 frontend unit tests, 4 end-to-end, plus the service's own suite |
 
 ---
 
-## Interactive Dashboard
+## Run it
 
-Run locally with one command:
+**The interface on fixtures**: no database, no service, every screen populated:
 
 ```bash
-python app/dashboard.py
-# then open http://127.0.0.1:8050
+cd web
+npm install
+npm run dev            # http://localhost:5173
 ```
 
-4-tab Plotly Dash dashboard — segment filter, forecast confidence bands, cohort heatmap, CLV ranking table.
+The app talks to a typed mock unless `VITE_API_BASE` is set, so a reviewer with no
+Postgres still sees the whole product.
+
+**The service against seeded data**: real endpoints, small dataset:
+
+```bash
+pip install -r requirements-platform.txt
+python scripts/dev_server.py --port 8099
+```
+
+That builds a file-backed DuckDB from the service's own test fixtures, seeds the read
+models, and serves the real routers on `http://127.0.0.1:8099`. Point the interface at it:
+
+```bash
+cd web
+VITE_API_BASE=http://127.0.0.1:8099 \
+VITE_API_EMAIL=analyst@example.com \
+VITE_API_PASSWORD=correct-horse-battery \
+npm run dev
+```
+
+The three variables are the whole live configuration: the base URL, and the account the
+interface signs in as. Without them the interface serves the mock and every screen works.
+With them, a screen whose endpoints the service does not answer says so instead of falling
+back to fixtures. `scripts/dev_server.py` prints the accounts it seeded, one per role.
+
+**Both halves against the full extract**: load the 1,067,371 raw rows into Postgres and
+run the service and the interface as they run in production:
+
+```bash
+docker compose up
+```
+
+**Static build** for GitHub Pages, served from `/online-retail-analytics/`:
+
+```bash
+cd web && npm run build:pages     # writes dist/, including the 404.html fallback
+```
+
+---
+
+## What is in the repository
+
+| | |
+|---|---|
+| `api/` | The service: routers, repositories, authorization, the guarded analytical lane, the job ledger, the audit chain |
+| `web/` | The interface: React 19, TypeScript strict, CSS Modules over two token layers |
+| `cip/` | Ingestion, cleaning and the batch jobs that produce the facts and read models |
+| `docs/` | Architecture decisions, the audit that shaped the rebuild, and the screenshots |
+
+`web/DESIGN.md` states the interface's rules  -  one ground, hairlines instead of
+containers, monospace for every label and number, no cards, no stat tiles  -  and why each
+one is there.
+
+---
+
+## Where this came from
+
+This platform is what the first analysis turned into. The original notebooks and the Dash
+dashboard that read them are no longer in the working tree; they are kept, unchanged, at
+[`v1-original-analysis`](https://github.com/alyelhalawany/online-retail-analytics/tree/v1-original-analysis)
+on the same repository. Everything below is what that work established, now served by the
+service and the interface in this tree.
 
 ---
 
@@ -50,21 +96,15 @@ python app/dashboard.py
 
 ### Revenue is highly concentrated
 
-![Monthly Revenue Trend](data/processed/figures/01_monthly_revenue.png)
-
 Clear seasonal spike every Oct–Nov (Christmas gifting demand). Top 20% of customers drive **77% of revenue**. Revenue drops sharply in Jan — inventory and staffing plans need to be set before November, not during it.
 
 ---
 
 ### RFM Segmentation — who your customers actually are
 
-![RFM Customer Map](data/processed/figures/06_rfm_scatter.png)
-
 Each dot is a customer. Position = recency vs frequency. Size = total spend. Colour = segment.
 
 Champions cluster top-left (frequent, recent). The long tail bottom-right is customers who bought once and disappeared — the biggest retention problem.
-
-![Segment Revenue](data/processed/figures/05_segment_revenue.png)
 
 | Segment | Customers | Revenue | Avg Spend |
 |---|---|---|---|
@@ -78,8 +118,6 @@ Champions cluster top-left (frequent, recent). The long tail bottom-right is cus
 
 ### Revenue Forecasting — SARIMAX
 
-![Revenue Forecast](data/processed/figures/11_revenue_forecast.png)
-
 **Model:** SARIMAX(1,1,1)(1,0,1,12) on 25 months of monthly revenue. Seasonal differencing excluded — with only 25 data points, D=1 is unstable (consumes 12 observations for the lag alone).
 
 **Holdout accuracy (Oct–Nov 2011):** 13.8% and 15.5% error.  
@@ -89,13 +127,9 @@ December is excluded from evaluation — the dataset ends on 9 Dec, so actual re
 
 ### Cohort Retention — where customers drop off
 
-![Cohort Retention Heatmap](data/processed/figures/14_cohort_heatmap.png)
-
 Each row = a group of customers acquired in the same month. Values = % who came back.
 
 **The critical finding:** 78.8% of customers never make a second purchase. Month 0 → 1 is the single largest drop in the entire dataset. Customers who survive month 1 tend to stay — retention stabilises at ~18-22% through months 2–12.
-
-![Retention Curve](data/processed/figures/15_retention_curve.png)
 
 ---
 
@@ -159,3 +193,127 @@ python app/dashboard.py
 - **No margin data** — revenue is gross (Quantity × Price). High-revenue segments aren't necessarily high-profit if margins differ by category.
 - **CLV model R² = 0.026** — predicting exact future spend is hard in retail. The model's value is in *ranking* customers by value (feature importance: past spend = 93%), not precise prediction.
 - **Short time series** — 25 months of monthly data is at the minimum viable range for seasonal modelling. Forecast confidence intervals are wide; treat them as directional planning input.
+
+---
+
+## Platform foundation (W0)
+
+The notebooks, the Dash app and the Power BI report are untouched by this work.
+This section documents a separate layer underneath them: a warehouse that can be
+rebuilt from the raw extract, checked against the numbers it publishes, and
+queried by the product.
+
+```
+data/raw/            the extract, as downloaded (not committed)
+data/platform/
+  landing/           one CSV per source sheet, hashed, never edited
+  warehouse/facts/   Parquet, one partition per business month
+  warehouse/state.duckdb  state and snapshots when running without Postgres
+```
+
+### Clone to a loaded database
+
+With Docker, one command builds the image, starts Postgres, lands the extract,
+builds the fact table and the feature snapshot, and runs the check suite. The
+container exits non-zero if any check fails.
+
+```bash
+git clone https://github.com/AlyEl-Halawany/online-retail-analytics
+cd online-retail-analytics
+mkdir -p data/raw && unzip online+retail+ii.zip -d data/raw   # the UCI extract
+docker compose up --build loader
+```
+
+Without Docker, the same path runs on DuckDB alone (no server, no `psycopg`):
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements-platform.txt
+python scripts/load.py --as-of 2011-12-09     # land, transform, load facts, snapshot
+python scripts/check.py --as-of 2011-12-09    # 16 checks, numbers in the output
+pytest tests -m "not postgres"                # unit + equality proof
+python scripts/bench.py --as-of 2011-12-09 --out bench.json
+```
+
+`DATABASE_URL` selects Postgres for state and snapshots; without it the state
+database is DuckDB. Facts are Parquet either way (see
+`docs/adr/0001-storage-split.md`).
+
+### What it produces, measured
+
+One load of the real extract (1,067,371 rows, 25 months, 2009-12 to 2011-12),
+in about 22 seconds:
+
+| figure | value |
+| --- | --- |
+| source rows | 1,067,371 |
+| facts written | 1,033,036 |
+| duplicate rows collapsed into an `occurrences` count | 34,335 |
+| invoices | 53,628 |
+| customers | 5,942 |
+| gross revenue | GBP 20,465,198.39 |
+| credits | GBP -1,462,050.61 |
+| bookkeeping adjustments | GBP -147,614.08 |
+| **net revenue** | **GBP 18,855,533.70** |
+
+`scripts/check.py` asserts every one of those numbers, and fails with the actual
+value beside the expected one.
+
+### Two corrections to the earlier profile
+
+**Anonymous invoices: 8,752, not 2,922.** The earlier figure counted invoices
+where *every* line was a product sale with no `CustomerID`. The number of
+invoices in the extract with no customer attached is 8,752, and they carry
+235,151 facts and GBP 2,574,124.18 of revenue. No invoice mixes anonymous and
+identified lines, so the narrower count was not wrong about what it measured, it
+was answering a different question. The check suite pins 8,752 and separately
+asserts that zero invoices mix the two, so the narrower reading cannot come back.
+
+**Non-product codes.** The earlier profile listed 15 codes as non-merchandise.
+Classification here is by rule, not by list: a merchandise code is five digits
+optionally followed by up to three letters (`85099B`), plus a named table for
+postage, discounts, samples, bank charges, Amazon fees and gift vouchers. That
+reclassifies 5,980 facts and GBP 833,941.87 out of product revenue, and leaves
+180 facts on codes nobody has named yet, kept, excluded from revenue, and
+reported by code so a human can promote them. The 15-code list was too short;
+this is the correction, not a difference of opinion.
+
+### Credits, and why 34.8% is not a failure rate
+
+A cancellation is its own invoice with a `C` prefix and **no pointer to the sale
+it cancels**. Stripping the prefix resolves zero of the 17,586 credit lines. The
+loader matches them on content, in four tiers:
+
+| tier | rule | credit lines | share |
+| --- | --- | --- | --- |
+| `exact` | same customer, stock code, quantity and price, within 365 days | 6,116 | 34.8% |
+| `quantity` | same customer, stock code and quantity, price differs | 221 | 1.3% |
+| `price` | same customer and stock code, quantity differs | 9,061 | 51.5% |
+| `none` | nothing in the extract matches | 2,188 | 12.4% |
+
+34.8% is the share of cancellations the data lets us tie to a *specific* sale
+line, and only that tier is allowed to move a sale line's status. The other
+65.2% are cancellations whose original line is missing from the extract or was
+typed differently. They still reduce the customer's revenue, because a credit is
+a credit, but a wrong pointer is worse than no pointer, so they are not allowed
+to touch a specific sale.
+
+Credit lag (matched credits against the sale date): p50 12 days, p90 103 days,
+p99 362 days, max 707 days, and 11.24% arrive more than 90 days after the sale.
+That is why every feature is keyed by `as_of` and why a snapshot is never
+rewritten: a customer's revenue at 2011-06-30 legitimately changes when a
+cancellation from 2010 lands.
+
+### Design notes
+
+- `docs/adr/0001-storage-split.md`: Postgres for identity, state and snapshots;
+  Parquet over DuckDB for facts. Both options measured on the four product
+  queries; the numbers are in the ADR and in `docs/bench/`.
+- `docs/adr/0002-restatement-semantics.md`: append-only facts, `business_date`
+  versus `recorded_at`, and what a restatement is.
+- `cip/ingest/transforms.py`: every dirtiness rule is a named transform that
+  reports rows in, rows out, rows dropped and rows flagged. The published row
+  counts depend on their order, which is why the order is a tuple and not a
+  pipeline someone edits in place.
+- `tests/test_equality.py`: an incremental snapshot recomputed from the state of
+  an earlier `as_of` is byte-for-byte equal to a full rebuild, dtypes included.

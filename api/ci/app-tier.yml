@@ -1,0 +1,61 @@
+# The app tier's CI job.
+#
+# This file is NOT wired up: the shared workflow at .github/workflows/ci.yml is
+# outside this branch's scope. To use it, copy this job into that workflow (or
+# into a second workflow file) unchanged. It was not executed in the
+# environment this branch was written in, which had no Docker daemon and no
+# network for a service container; the same suite was executed against a real
+# Postgres 16 started locally, which is what the service block below
+# reproduces.
+name: app-tier
+
+on:
+  push:
+    paths:
+      - "api/**"
+      - "worker/**"
+      - "auth/**"
+  pull_request:
+    paths:
+      - "api/**"
+      - "worker/**"
+      - "auth/**"
+
+jobs:
+  app-tier:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cip
+          POSTGRES_PASSWORD: cip
+          POSTGRES_DB: cip_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cip"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # The Postgres tests drop and recreate their tables, so this must be a
+      # scratch database.
+      ORA_TEST_DATABASE_URL: postgresql://cip:cip@localhost:5432/cip_test
+      APP_JWT_SECRET: ci-only-secret-not-a-deployment-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          # These are the dependencies this branch adds; see api/README.md.
+          pip install -e . fastapi pydantic uvicorn pyjwt argon2-cffi "psycopg[binary]" pytest httpx pyarrow
+      - name: File-backed suite (no Docker, no server)
+        run: python -m pytest api/tests -q -m "not postgres"
+      - name: Postgres suite
+        run: python -m pytest api/tests -q -m postgres
+      - name: The worker starts and finds nothing to do
+        run: python -m worker --once

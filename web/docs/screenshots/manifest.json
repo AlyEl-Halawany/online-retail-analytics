@@ -1,0 +1,282 @@
+[
+  {
+    "name": "segments",
+    "theme": "dark",
+    "size": "1440",
+    "path": "/segments",
+    "file": "docs/screenshots/segments-dark-1440.png"
+  },
+  {
+    "name": "customers",
+    "theme": "dark",
+    "size": "1440",
+    "path": "/customers",
+    "file": "docs/screenshots/customers-dark-1440.png"
+  },
+  {
+    "name": "customer-360",
+    "theme": "dark",
+    "size": "1440",
+    "path": "/customers/cus_00835",
+    "file": "docs/screenshots/customer-360-dark-1440.png"
+  },
+  {
+    "name": "audiences",
+    "theme": "dark",
+    "size": "1440",
+    "path": "/audiences",
+    "file": "docs/screenshots/audiences-dark-1440.png"
+  },
+  {
+    "name": "audience-detail",
+    "theme": "dark",
+    "size": "1440",
+    "path": "/audiences/aud_01",
+    "file": "docs/screenshots/audience-detail-dark-1440.png"
+  },
+  {
+    "name": "simulation",
+    "theme": "dark",
+    "size": "1440",
+    "path": "/simulate",
+    "file": "docs/screenshots/simulation-dark-1440.png"
+  },
+  {
+    "name": "watchlist",
+    "theme": "dark",
+    "size": "1440",
+    "path": "/watchlist",
+    "file": "docs/screenshots/watchlist-dark-1440.png"
+  },
+  {
+    "name": "budget",
+    "theme": "dark",
+    "size": "1440",
+    "path": "/executive",
+    "file": "docs/screenshots/budget-dark-1440.png"
+  },
+  {
+    "name": "health",
+    "theme": "dark",
+    "size": "1440",
+    "path": "/health",
+    "file": "docs/screenshots/health-dark-1440.png"
+  },
+  {
+    "name": "admin",
+    "theme": "dark",
+    "size": "1440",
+    "path": "/admin",
+    "file": "docs/screenshots/admin-dark-1440.png"
+  },
+  {
+    "name": "segments",
+    "theme": "dark",
+    "size": "420",
+    "path": "/segments",
+    "file": "docs/screenshots/segments-dark-420.png"
+  },
+  {
+    "name": "customers",
+    "theme": "dark",
+    "size": "420",
+    "path": "/customers",
+    "file": "docs/screenshots/customers-dark-420.png"
+  },
+  {
+    "name": "customer-360",
+    "theme": "dark",
+    "size": "420",
+    "path": "/customers/cus_00835",
+    "file": "docs/screenshots/customer-360-dark-420.png"
+  },
+  {
+    "name": "audiences",
+    "theme": "dark",
+    "size": "420",
+    "path": "/audiences",
+    "file": "docs/screenshots/audiences-dark-420.png"
+  },
+  {
+    "name": "audience-detail",
+    "theme": "dark",
+    "size": "420",
+    "path": "/audiences/aud_01",
+    "file": "docs/screenshots/audience-detail-dark-420.png"
+  },
+  {
+    "name": "simulation",
+    "theme": "dark",
+    "size": "420",
+    "path": "/simulate",
+    "file": "docs/screenshots/simulation-dark-420.png"
+  },
+  {
+    "name": "watchlist",
+    "theme": "dark",
+    "size": "420",
+    "path": "/watchlist",
+    "file": "docs/screenshots/watchlist-dark-420.png"
+  },
+  {
+    "name": "budget",
+    "theme": "dark",
+    "size": "420",
+    "path": "/executive",
+    "file": "docs/screenshots/budget-dark-420.png"
+  },
+  {
+    "name": "health",
+    "theme": "dark",
+    "size": "420",
+    "path": "/health",
+    "file": "docs/screenshots/health-dark-420.png"
+  },
+  {
+    "name": "admin",
+    "theme": "dark",
+    "size": "420",
+    "path": "/admin",
+    "file": "docs/screenshots/admin-dark-420.png"
+  },
+  {
+    "name": "segments",
+    "theme": "light",
+    "size": "1440",
+    "path": "/segments",
+    "file": "docs/screenshots/segments-light-1440.png"
+  },
+  {
+    "name": "customers",
+    "theme": "light",
+    "size": "1440",
+    "path": "/customers",
+    "file": "docs/screenshots/customers-light-1440.png"
+  },
+  {
+    "name": "customer-360",
+    "theme": "light",
+    "size": "1440",
+    "path": "/customers/cus_00835",
+    "file": "docs/screenshots/customer-360-light-1440.png"
+  },
+  {
+    "name": "audiences",
+    "theme": "light",
+    "size": "1440",
+    "path": "/audiences",
+    "file": "docs/screenshots/audiences-light-1440.png"
+  },
+  {
+    "name": "audience-detail",
+    "theme": "light",
+    "size": "1440",
+    "path": "/audiences/aud_01",
+    "file": "docs/screenshots/audience-detail-light-1440.png"
+  },
+  {
+    "name": "simulation",
+    "theme": "light",
+    "size": "1440",
+    "path": "/simulate",
+    "file": "docs/screenshots/simulation-light-1440.png"
+  },
+  {
+    "name": "watchlist",
+    "theme": "light",
+    "size": "1440",
+    "path": "/watchlist",
+    "file": "docs/screenshots/watchlist-light-1440.png"
+  },
+  {
+    "name": "budget",
+    "theme": "light",
+    "size": "1440",
+    "path": "/executive",
+    "file": "docs/screenshots/budget-light-1440.png"
+  },
+  {
+    "name": "health",
+    "theme": "light",
+    "size": "1440",
+    "path": "/health",
+    "file": "docs/screenshots/health-light-1440.png"
+  },
+  {
+    "name": "admin",
+    "theme": "light",
+    "size": "1440",
+    "path": "/admin",
+    "file": "docs/screenshots/admin-light-1440.png"
+  },
+  {
+    "name": "segments",
+    "theme": "light",
+    "size": "420",
+    "path": "/segments",
+    "file": "docs/screenshots/segments-light-420.png"
+  },
+  {
+    "name": "customers",
+    "theme": "light",
+    "size": "420",
+    "path": "/customers",
+    "file": "docs/screenshots/customers-light-420.png"
+  },
+  {
+    "name": "customer-360",
+    "theme": "light",
+    "size": "420",
+    "path": "/customers/cus_00835",
+    "file": "docs/screenshots/customer-360-light-420.png"
+  },
+  {
+    "name": "audiences",
+    "theme": "light",
+    "size": "420",
+    "path": "/audiences",
+    "file": "docs/screenshots/audiences-light-420.png"
+  },
+  {
+    "name": "audience-detail",
+    "theme": "light",
+    "size": "420",
+    "path": "/audiences/aud_01",
+    "file": "docs/screenshots/audience-detail-light-420.png"
+  },
+  {
+    "name": "simulation",
+    "theme": "light",
+    "size": "420",
+    "path": "/simulate",
+    "file": "docs/screenshots/simulation-light-420.png"
+  },
+  {
+    "name": "watchlist",
+    "theme": "light",
+    "size": "420",
+    "path": "/watchlist",
+    "file": "docs/screenshots/watchlist-light-420.png"
+  },
+  {
+    "name": "budget",
+    "theme": "light",
+    "size": "420",
+    "path": "/executive",
+    "file": "docs/screenshots/budget-light-420.png"
+  },
+  {
+    "name": "health",
+    "theme": "light",
+    "size": "420",
+    "path": "/health",
+    "file": "docs/screenshots/health-light-420.png"
+  },
+  {
+    "name": "admin",
+    "theme": "light",
+    "size": "420",
+    "path": "/admin",
+    "file": "docs/screenshots/admin-light-420.png"
+  }
+]

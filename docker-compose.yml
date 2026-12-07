@@ -1,0 +1,41 @@
+# Clone-to-loaded-database in one command:
+#
+#   docker compose up --build loader
+#
+# `loader` waits for Postgres to accept connections, lands the raw extract,
+# builds the fact table and the feature snapshot, then runs the check suite. It
+# exits non-zero if any check fails, so a red run is visible in the exit code
+# rather than in the log.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: cip
+      POSTGRES_PASSWORD: cip
+      POSTGRES_DB: cip
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cip -d cip"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  loader:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://cip:cip@postgres:5432/cip
+      ORA_DATA_DIR: /app/data/platform
+    volumes:
+      - ./data:/app/data
+    command: >
+      sh -c "python scripts/load.py --as-of 2011-12-09 &&
+             python scripts/check.py --as-of 2011-12-09"
+
+volumes:
+  pgdata:
