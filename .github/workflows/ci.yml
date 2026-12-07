@@ -49,8 +49,8 @@ jobs:
 
       - name: Load, snapshot, checks
         run: |
-          python scripts/load.py --as-of 2011-12-09
-          python scripts/check.py --as-of 2011-12-09
+          python scripts/load.py --source "$(ls data/raw/*.xlsx | head -n 1)"
+          python scripts/check.py
 
       - name: Incremental equals full rebuild
         run: pytest -q tests -m "postgres or equality"
