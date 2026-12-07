@@ -658,7 +658,8 @@ export interface QualityCheck {
   state: CheckState;
   observed: string;
   expected: string;
-  rowsAffected: number;
+  /** Rows the check touched, null when the check does not report a count. */
+  rowsAffected: number | null;
   lastRunAt: Iso;
 }
 

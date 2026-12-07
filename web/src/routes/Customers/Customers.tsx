@@ -469,19 +469,19 @@ export function CustomerDetailRoute() {
                 testId="identity-section"
               >
                 <div className={styles.stack}>
-                  {customer.data.identityStatus !== 'single' && (
-                    <Note
-                      title={
-                        customer.data.identityStatus === 'linked'
-                          ? 'Probably the same person. Not merged.'
+                  <Note
+                    title={
+                      customer.data.identityStatus === 'linked'
+                        ? 'Probably the same person. Not merged.'
+                        : customer.data.identityStatus === 'single'
+                          ? 'One source key'
                           : 'Identity unresolved'
-                      }
-                      tone="warn"
-                      testId="identity-note"
-                    >
-                      {customer.data.identityNote}
-                    </Note>
-                  )}
+                    }
+                    tone={customer.data.identityStatus === 'single' ? 'info' : 'warn'}
+                    testId="identity-note"
+                  >
+                    {customer.data.identityNote}
+                  </Note>
                   <div className={styles.duo}>
                     {customer.data.identities.map((identity) => (
                       <div key={identity.sourceCustomerKey} className={styles.stackTight}>
@@ -597,11 +597,13 @@ export function CustomerDetailRoute() {
                     <li key={reason}>{reason}</li>
                   ))}
                 </ul>
-                <p className={styles.proseSm}>
-                  The range is the model's 10th to 90th percentile, not a promise. If the action is
-                  taken and the number lands outside it, that is a finding about the model and the
-                  health screen is where it should be reported.
-                </p>
+                {customer.data.recommendedAction.expectedIncremental !== null && (
+                  <p className={styles.proseSm}>
+                    The range is the model's 10th to 90th percentile, not a promise. If the action is
+                    taken and the number lands outside it, that is a finding about the model and the
+                    health screen is where it should be reported.
+                  </p>
+                )}
               </div>
 
               <div className={styles.asideBlock}>

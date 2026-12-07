@@ -135,7 +135,7 @@ export function ExecutiveRoute() {
                 {numberOrUnknown(
                   brief.data.lines.reduce<number | null>(
                     (sum, line) => (sum === null || line.proposedSpend === null ? sum : sum + line.proposedSpend),
-                    brief.data.lines.length === 0 ? 0 : null,
+                    null,
                   ),
                   money,
                 )}
@@ -151,7 +151,7 @@ export function ExecutiveRoute() {
                       sum === null || line.incremental === null || line.incremental.low === null
                         ? sum
                         : sum + line.incremental.low,
-                    brief.data.lines.length === 0 ? 0 : null,
+                    null,
                   ),
                   money,
                 )}{' '}
@@ -162,7 +162,7 @@ export function ExecutiveRoute() {
                       sum === null || line.incremental === null || line.incremental.high === null
                         ? sum
                         : sum + line.incremental.high,
-                    brief.data.lines.length === 0 ? 0 : null,
+                    null,
                   ),
                   money,
                 )}

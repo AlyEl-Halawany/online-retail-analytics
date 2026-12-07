@@ -1,0 +1,175 @@
+{
+ "source": "segment_daily",
+ "as_of": "2011-12-09",
+ "segment_version": "rfm:fs1",
+ "run_id": "run-bootstrap-0001",
+ "total_customers": 5876,
+ "total_revenue_net": "16358614.5400",
+ "segments": [
+  {
+   "as_of": "2011-12-09",
+   "segment_version": "rfm:fs1",
+   "segment": "champions",
+   "customers": 1257,
+   "revenue_net": "11286926.6800",
+   "avg_order_value": "8979.2575",
+   "run_id": "run-bootstrap-0001",
+   "computed_at": "2026-12-07T05:44:01.586347+02:00",
+   "revenue_share": "0.689968"
+  },
+  {
+   "as_of": "2011-12-09",
+   "segment_version": "rfm:fs1",
+   "segment": "promising",
+   "customers": 747,
+   "revenue_net": "1935269.1800",
+   "avg_order_value": "2590.7218",
+   "run_id": "run-bootstrap-0001",
+   "computed_at": "2026-12-07T05:44:01.586347+02:00",
+   "revenue_share": "0.118303"
+  },
+  {
+   "as_of": "2011-12-09",
+   "segment_version": "rfm:fs1",
+   "segment": "cannot_lose",
+   "customers": 204,
+   "revenue_net": "838430.7500",
+   "avg_order_value": "4109.9547",
+   "run_id": "run-bootstrap-0001",
+   "computed_at": "2026-12-07T05:44:01.586347+02:00",
+   "revenue_share": "0.051253"
+  },
+  {
+   "as_of": "2011-12-09",
+   "segment_version": "rfm:fs1",
+   "segment": "loyal",
+   "customers": 581,
+   "revenue_net": "613299.2700",
+   "avg_order_value": "1055.5925",
+   "run_id": "run-bootstrap-0001",
+   "computed_at": "2026-12-07T05:44:01.586347+02:00",
+   "revenue_share": "0.037491"
+  },
+  {
+   "as_of": "2011-12-09",
+   "segment_version": "rfm:fs1",
+   "segment": "at_risk",
+   "customers": 500,
+   "revenue_net": "518701.1800",
+   "avg_order_value": "1037.4024",
+   "run_id": "run-bootstrap-0001",
+   "computed_at": "2026-12-07T05:44:01.586347+02:00",
+   "revenue_share": "0.031708"
+  },
+  {
+   "as_of": "2011-12-09",
+   "segment_version": "rfm:fs1",
+   "segment": "at_risk_low_value",
+   "customers": 285,
+   "revenue_net": "339184.3700",
+   "avg_order_value": "1190.1206",
+   "run_id": "run-bootstrap-0001",
+   "computed_at": "2026-12-07T05:44:01.586347+02:00",
+   "revenue_share": "0.020734"
+  },
+  {
+   "as_of": "2011-12-09",
+   "segment_version": "rfm:fs1",
+   "segment": "hibernating",
+   "customers": 1366,
+   "revenue_net": "333470.5600",
+   "avg_order_value": "244.1219",
+   "run_id": "run-bootstrap-0001",
+   "computed_at": "2026-12-07T05:44:01.586347+02:00",
+   "revenue_share": "0.020385"
+  },
+  {
+   "as_of": "2011-12-09",
+   "segment_version": "rfm:fs1",
+   "segment": "need_attention",
+   "customers": 573,
+   "revenue_net": "275982.9500",
+   "avg_order_value": "481.6456",
+   "run_id": "run-bootstrap-0001",
+   "computed_at": "2026-12-07T05:44:01.586347+02:00",
+   "revenue_share": "0.016871"
+  },
+  {
+   "as_of": "2011-12-09",
+   "segment_version": "rfm:fs1",
+   "segment": "potential_loyalist",
+   "customers": 149,
+   "revenue_net": "166359.2600",
+   "avg_order_value": "1116.5051",
+   "run_id": "run-bootstrap-0001",
+   "computed_at": "2026-12-07T05:44:01.586347+02:00",
+   "revenue_share": "0.010170"
+  },
+  {
+   "as_of": "2011-12-09",
+   "segment_version": "rfm:fs1",
+   "segment": "new",
+   "customers": 214,
+   "revenue_net": "50990.3400",
+   "avg_order_value": "238.2726",
+   "run_id": "run-bootstrap-0001",
+   "computed_at": "2026-12-07T05:44:01.586347+02:00",
+   "revenue_share": "0.003117"
+  }
+ ],
+ "derived_from_facts": {
+  "note": "not a column of segment_daily: the non-merchandise share of each segment sales, computed from fact_current joined to segment_membership at this as_of",
+  "by_segment": [
+   {
+    "segment": "champions",
+    "non_product_sales": "169470.2750",
+    "sales_all_line_types": "11748377.9750"
+   },
+   {
+    "segment": "promising",
+    "non_product_sales": "24287.9040",
+    "sales_all_line_types": "1997621.1940"
+   },
+   {
+    "segment": "cannot_lose",
+    "non_product_sales": "18157.2130",
+    "sales_all_line_types": "893874.6730"
+   },
+   {
+    "segment": "loyal",
+    "non_product_sales": "12618.2310",
+    "sales_all_line_types": "650158.3710"
+   },
+   {
+    "segment": "at_risk",
+    "non_product_sales": "6573.0100",
+    "sales_all_line_types": "646603.3400"
+   },
+   {
+    "segment": "need_attention",
+    "non_product_sales": "15957.9130",
+    "sales_all_line_types": "469093.2730"
+   },
+   {
+    "segment": "at_risk_low_value",
+    "non_product_sales": "5581.4710",
+    "sales_all_line_types": "351327.3010"
+   },
+   {
+    "segment": "hibernating",
+    "non_product_sales": "3833.4610",
+    "sales_all_line_types": "348741.1510"
+   },
+   {
+    "segment": "potential_loyalist",
+    "non_product_sales": "4947.8000",
+    "sales_all_line_types": "172467.1500"
+   },
+   {
+    "segment": "new",
+    "non_product_sales": "1260.7300",
+    "sales_all_line_types": "52991.5500"
+   }
+  ]
+ }
+}

@@ -1,0 +1,366 @@
+{
+ "as_of": "2011-12-09",
+ "load_batch": [
+  {
+   "batch_id": "batch-1880f8b6a866414a",
+   "dataset": "online_retail_ii",
+   "source_name": "online_retail_II.xlsx",
+   "source_sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+   "received_at": "2026-12-07T03:42:57.943684+02:00",
+   "business_min": "2009-12-01",
+   "business_max": "2011-12-09",
+   "rows_read": 1067371,
+   "facts_written": 1033036,
+   "quarantined": 0,
+   "fact_schema_version": "1",
+   "status": "loaded"
+  }
+ ],
+ "job_runs": [
+  {
+   "run_id": "run-ae2ccffced1242069598",
+   "job": "load",
+   "batch_id": "batch-1880f8b6a866414a",
+   "started_at": "2026-12-07T05:42:57.942504+02:00",
+   "finished_at": "2026-12-07T05:43:17.236039+02:00",
+   "status": "succeeded",
+   "rows_in": 1067371,
+   "rows_out": 1033036,
+   "error": null
+  }
+ ],
+ "feature_runs": [
+  {
+   "run_id": "feat-9e20e70751e047ceb115",
+   "as_of": "2011-12-09",
+   "feature_set_version": "fs1",
+   "mode": "full",
+   "customers": 5876,
+   "window_from": null,
+   "duration_ms": 5332,
+   "computed_at": "2026-12-07T03:44:00.552395+02:00"
+  }
+ ],
+ "freshness": [
+  {
+   "dataset": "customer_profile",
+   "as_of": "2011-12-09",
+   "refreshed_at": "2026-12-07T05:44:01.586347+02:00",
+   "run_id": "run-bootstrap-0001",
+   "model_version": "rfm-rules-1",
+   "feature_set_version": "fs1",
+   "sla_hours": 36.0,
+   "row_count": 5876,
+   "updated_at": "2026-12-07T05:44:01.586347+02:00"
+  },
+  {
+   "dataset": "customer_recent_activity",
+   "as_of": "2011-12-09",
+   "refreshed_at": "2026-12-07T05:44:01.586347+02:00",
+   "run_id": "run-bootstrap-0001",
+   "model_version": "rfm-rules-1",
+   "feature_set_version": "fs1",
+   "sla_hours": null,
+   "row_count": 103773,
+   "updated_at": "2026-12-07T05:44:01.586347+02:00"
+  },
+  {
+   "dataset": "customer_score",
+   "as_of": "2011-12-09",
+   "refreshed_at": "2026-12-07T05:44:01.586347+02:00",
+   "run_id": "run-bootstrap-0001",
+   "model_version": "rfm-rules-1",
+   "feature_set_version": "fs1",
+   "sla_hours": 36.0,
+   "row_count": 11752,
+   "updated_at": "2026-12-07T05:44:01.586347+02:00"
+  },
+  {
+   "dataset": "segment_daily",
+   "as_of": "2011-12-09",
+   "refreshed_at": "2026-12-07T05:44:01.586347+02:00",
+   "run_id": "run-bootstrap-0001",
+   "model_version": "rfm-rules-1",
+   "feature_set_version": "fs1",
+   "sla_hours": 36.0,
+   "row_count": 10,
+   "updated_at": "2026-12-07T05:44:01.586347+02:00"
+  }
+ ],
+ "transform_stats": [
+  {
+   "run_id": "run-ae2ccffced1242069598",
+   "batch_id": "batch-1880f8b6a866414a",
+   "seq": 0,
+   "transform": "normalise_text",
+   "policy": "mutate",
+   "rows_in": 1067371,
+   "rows_out": 1067371,
+   "dropped": 0,
+   "flagged": 0,
+   "detail": "{\"blanked_to_null\": 0}"
+  },
+  {
+   "run_id": "run-ae2ccffced1242069598",
+   "batch_id": "batch-1880f8b6a866414a",
+   "seq": 1,
+   "transform": "coerce_types",
+   "policy": "drop",
+   "rows_in": 1067371,
+   "rows_out": 1067371,
+   "dropped": 0,
+   "flagged": 0,
+   "detail": "{\"unparseable_date\": 0, \"unparseable_quantity\": 0, \"unparseable_price\": 0}"
+  },
+  {
+   "run_id": "run-ae2ccffced1242069598",
+   "batch_id": "batch-1880f8b6a866414a",
+   "seq": 2,
+   "transform": "require_identity",
+   "policy": "drop",
+   "rows_in": 1067371,
+   "rows_out": 1067371,
+   "dropped": 0,
+   "flagged": 0,
+   "detail": "{\"missing_invoice_no\": 0, \"missing_stock_code\": 0}"
+  },
+  {
+   "run_id": "run-ae2ccffced1242069598",
+   "batch_id": "batch-1880f8b6a866414a",
+   "seq": 3,
+   "transform": "classify_invoice",
+   "policy": "mutate",
+   "rows_in": 1067371,
+   "rows_out": 1067371,
+   "dropped": 0,
+   "flagged": 0,
+   "detail": "{\"kinds\": {\"sale\": 1047871, \"credit\": 19494, \"adjustment\": 6}}"
+  },
+  {
+   "run_id": "run-ae2ccffced1242069598",
+   "batch_id": "batch-1880f8b6a866414a",
+   "seq": 4,
+   "transform": "classify_line",
+   "policy": "reclassify",
+   "rows_in": 1067371,
+   "rows_out": 1067371,
+   "dropped": 0,
+   "flagged": 6093,
+   "detail": "{\"rows_by_line_type\": {\"product\": 1061278, \"postage\": 3851, \"manual_adjustment\": 1496, \"unclassified\": 181, \"discount\": 177, \"fee\": 161, \"sample\": 104, \"gift_voucher\": 100, \"test\": 17, \"bad_debt\": 6}, \"revenue_by_line_type\": {\"bad_debt\": -147614.08, \"discount\": -13484.54, \"fee\": -304259.64, \"gift_voucher\": 1686.61, \"manual_adjustment\": -75214.98, \"postage\": 448374.47, \"product\": 19382476.01, \"sample\": -6065.8, \"test\": 203.5, \"unclassified\": 1149.02}}"
+  },
+  {
+   "run_id": "run-ae2ccffced1242069598",
+   "batch_id": "batch-1880f8b6a866414a",
+   "seq": 5,
+   "transform": "validate_price",
+   "policy": "flag",
+   "rows_in": 1067371,
+   "rows_out": 1067371,
+   "dropped": 0,
+   "flagged": 6207,
+   "detail": "{\"zero_price_rows\": 6202, \"negative_price_rows\": 5, \"units_on_invalid_price\": -320821}"
+  },
+  {
+   "run_id": "run-ae2ccffced1242069598",
+   "batch_id": "batch-1880f8b6a866414a",
+   "seq": 6,
+   "transform": "resolve_customer",
+   "policy": "mutate",
+   "rows_in": 1067371,
+   "rows_out": 1067371,
+   "dropped": 0,
+   "flagged": 243007,
+   "detail": "{\"anonymous_rows\": 243007, \"customers\": 5942, \"customers_with_multiple_countries\": 13, \"multi_country_keys\": [\"C12370\", \"C12394\", \"C12413\", \"C12417\", \"C12422\", \"C12423\", \"C12429\", \"C12431\", \"C12449\", \"C12455\", \"C12457\", \"C12652\", \"C12745\"]}"
+  },
+  {
+   "run_id": "run-ae2ccffced1242069598",
+   "batch_id": "batch-1880f8b6a866414a",
+   "seq": 7,
+   "transform": "derive_dates",
+   "policy": "mutate",
+   "rows_in": 1067371,
+   "rows_out": 1067371,
+   "dropped": 0,
+   "flagged": 0,
+   "detail": "{\"business_min\": \"2009-12-01\", \"business_max\": \"2011-12-09\", \"months\": 25}"
+  },
+  {
+   "run_id": "run-ae2ccffced1242069598",
+   "batch_id": "batch-1880f8b6a866414a",
+   "seq": 8,
+   "transform": "collapse_duplicate_lines",
+   "policy": "collapse",
+   "rows_in": 1067371,
+   "rows_out": 1033036,
+   "dropped": 34335,
+   "flagged": 32907,
+   "detail": "{\"source_rows_collapsed\": 34335, \"facts_with_multiple_assertions\": 32907, \"facts_asserted_by_both_sheets\": 22202, \"value_at_stake\": 431716.87}"
+  },
+  {
+   "run_id": "run-ae2ccffced1242069598",
+   "batch_id": "batch-1880f8b6a866414a",
+   "seq": 9,
+   "transform": "assign_line_numbers",
+   "policy": "mutate",
+   "rows_in": 1033036,
+   "rows_out": 1033036,
+   "dropped": 0,
+   "flagged": 0,
+   "detail": "{\"invoices\": 53628}"
+  }
+ ],
+ "quality_checks": [
+  {
+   "name": "fact_count",
+   "status": "PASS",
+   "headline": "1,033,036 facts",
+   "expected": "1033036",
+   "detail": [
+    "source rows 1,067,371, collapsed 34,335"
+   ]
+  },
+  {
+   "name": "invoice_count",
+   "status": "PASS",
+   "headline": "53,628 invoices",
+   "expected": "53628",
+   "detail": []
+  },
+  {
+   "name": "month_coverage",
+   "status": "PASS",
+   "headline": "25 business months",
+   "expected": "25",
+   "detail": []
+  },
+  {
+   "name": "customer_count",
+   "status": "PASS",
+   "headline": "5,942 customers",
+   "expected": "5942",
+   "detail": []
+  },
+  {
+   "name": "fact_id_unique",
+   "status": "PASS",
+   "headline": "0 duplicated fact ids",
+   "expected": "0",
+   "detail": []
+  },
+  {
+   "name": "fact_key_current_unique",
+   "status": "PASS",
+   "headline": "0 fact keys with two current rows",
+   "expected": "0",
+   "detail": []
+  },
+  {
+   "name": "sheet_overlap",
+   "status": "PASS",
+   "headline": "22,202 facts asserted by both worksheets",
+   "expected": "22202",
+   "detail": [
+    "the overlap is collapsed once; ingesting it twice adds 22,523 rows"
+   ]
+  },
+  {
+   "name": "duplicate_lines",
+   "status": "PASS",
+   "headline": "34,335 source rows collapsed, GBP 431,716.87 at stake",
+   "expected": "34335",
+   "detail": [
+    "the measure excludes them; the facts record how many times each was asserted"
+   ]
+  },
+  {
+   "name": "revenue_reconciliation",
+   "status": "PASS",
+   "headline": "GBP 18,855,533.70 net from GBP 20,465,198.39 gross",
+   "expected": "GBP 18,855,533.70",
+   "detail": [
+    "gross           GBP 20,465,198.39  expected GBP 20,465,198.39",
+    "cancellations   -GBP 1,462,050.61  expected -GBP 1,462,050.61",
+    "adjustments       -GBP 147,614.08  expected -GBP 147,614.08",
+    "net             GBP 18,855,533.70  expected GBP 18,855,533.70",
+    "gross + cancellations + adjustments == net: True"
+   ]
+  },
+  {
+   "name": "credit_matching",
+   "status": "PASS",
+   "headline": "17,586 credit lines, 2,188 unmatched",
+   "expected": "6116/221/9061/2188",
+   "detail": [
+    "exact (same quantity and price)    6,116",
+    "quantity only                       221",
+    "price only (partial return)       9,061",
+    "no candidate                      2,188",
+    "strict rate 34.8%, any-match rate 87.6%",
+    "strict counts line-level reversals only; a price-only match is a partial return, not a failure"
+   ]
+  },
+  {
+   "name": "credit_lag",
+   "status": "PASS",
+   "headline": "median 12d, p90 103d, p99 362d, max 707.0d, 11.2% arrive after 90 days",
+   "expected": "p50 12.0, p90 103.0, p99 362.0, max 707",
+   "detail": [
+    "1,731 of 15,398 matched credits land more than 90 days after the sale"
+   ]
+  },
+  {
+   "name": "anonymous_share",
+   "status": "PASS",
+   "headline": "235,151 facts (22.76%) across 8,752 invoices, GBP 2,574,124.18 product revenue (13.10% of product gross)",
+   "expected": "235,151 facts / 8,752 invoices",
+   "detail": [
+    "8,752 is the number of invoices with no CustomerID. A profile circulated on",
+    "2026-12-07 quoted 2,922; that figure counted only anonymous product-sale",
+    "invoices, not invoices, and understated the set by a factor of three."
+   ]
+  },
+  {
+   "name": "no_mixed_invoices",
+   "status": "PASS",
+   "headline": "0 invoices mix anonymous and identified lines",
+   "expected": "0",
+   "detail": [
+    "customer id is a property of the invoice in this extract, so dropping anonymous rows never splits one"
+   ]
+  },
+  {
+   "name": "non_product_lines",
+   "status": "PASS",
+   "headline": "5,980 non-product lines, GBP 833,941.87 positive revenue, 180 unclassified (0.006% of gross)",
+   "expected": "5,980 lines / GBP 833,941.87",
+   "detail": [
+    "classified by a named table of codes plus a product-code pattern;",
+    "anything unmatched is 'unclassified' and excluded, never guessed into a product"
+   ]
+  },
+  {
+   "name": "price_anomalies",
+   "status": "PASS",
+   "headline": "6,014 zero-price, 5 negative-price, 3,393 negative-quantity at zero price (-569,314 units)",
+   "expected": "6014/5/3393",
+   "detail": [
+    "kept as facts with is_price_valid = false, excluded from revenue, counted here"
+   ]
+  },
+  {
+   "name": "freshness",
+   "status": "PASS",
+   "headline": "latest business date 2011-12-09",
+   "expected": "2011-12-09",
+   "detail": [
+    "the extract ends mid-month; any month-over-month comparison must exclude it"
+   ]
+  }
+ ],
+ "quality_summary": {
+  "total": 16,
+  "passed": 16,
+  "failed": 0,
+  "skipped": 0
+ }
+}

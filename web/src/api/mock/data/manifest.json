@@ -1,0 +1,50 @@
+{
+ "generated_at": "2026-12-07T03:46:57+00:00",
+ "as_of": "2011-12-09",
+ "source": "UCI Online Retail II, 1,067,371 rows, loaded 2026-12-07",
+ "customers": 5876,
+ "files": [
+  {
+   "file": "segments.json",
+   "bytes": 4682,
+   "rows": 10,
+   "shape": "segment_daily rows at as_of, plus revenue_share and non-merchandise by segment derived from facts"
+  },
+  {
+   "file": "cohorts.json",
+   "bytes": 28081,
+   "rows": 325,
+   "shape": "cohort cells {cohort_month, period, customers} plus cohort sizes and pooled retention"
+  },
+  {
+   "file": "revenue.json",
+   "bytes": 7227,
+   "rows": 25,
+   "shape": "monthly sales, product sales, returns, net, non-product, customers, invoices, facts"
+  },
+  {
+   "file": "health.json",
+   "bytes": 10914,
+   "rows": 16,
+   "shape": "load batch, job and feature runs, freshness, transform stats, 16 quality checks"
+  },
+  {
+   "file": "runs.json",
+   "bytes": 755,
+   "rows": 3,
+   "shape": "segment definition, scoring runs, metrics"
+  },
+  {
+   "file": "customers.json",
+   "bytes": 5595813,
+   "rows": 5876,
+   "shape": "one row per customer: profile, RFM, segment, two revenue columns"
+  },
+  {
+   "file": "README.md",
+   "bytes": 5966,
+   "rows": 0,
+   "shape": "shape of each file and what differs from the old mock"
+  }
+ ]
+}

@@ -1,0 +1,1891 @@
+{
+ "source": "cip.queries.product.COHORT_SQL over fact_current",
+ "as_of": "2011-12-09",
+ "definition": "a customer is retained in period p when they have at least one product sale in the p-th month after their first product sale",
+ "partial_month": {
+  "month": "2011-12",
+  "days_observed": 9,
+  "days_in_month": 31
+ },
+ "cohorts": [
+  {
+   "month": "2009-12",
+   "size": 951
+  },
+  {
+   "month": "2010-01",
+   "size": 368
+  },
+  {
+   "month": "2010-02",
+   "size": 375
+  },
+  {
+   "month": "2010-03",
+   "size": 441
+  },
+  {
+   "month": "2010-04",
+   "size": 294
+  },
+  {
+   "month": "2010-05",
+   "size": 255
+  },
+  {
+   "month": "2010-06",
+   "size": 267
+  },
+  {
+   "month": "2010-07",
+   "size": 185
+  },
+  {
+   "month": "2010-08",
+   "size": 163
+  },
+  {
+   "month": "2010-09",
+   "size": 239
+  },
+  {
+   "month": "2010-10",
+   "size": 375
+  },
+  {
+   "month": "2010-11",
+   "size": 326
+  },
+  {
+   "month": "2010-12",
+   "size": 76
+  },
+  {
+   "month": "2011-01",
+   "size": 72
+  },
+  {
+   "month": "2011-02",
+   "size": 125
+  },
+  {
+   "month": "2011-03",
+   "size": 179
+  },
+  {
+   "month": "2011-04",
+   "size": 106
+  },
+  {
+   "month": "2011-05",
+   "size": 111
+  },
+  {
+   "month": "2011-06",
+   "size": 108
+  },
+  {
+   "month": "2011-07",
+   "size": 101
+  },
+  {
+   "month": "2011-08",
+   "size": 107
+  },
+  {
+   "month": "2011-09",
+   "size": 188
+  },
+  {
+   "month": "2011-10",
+   "size": 221
+  },
+  {
+   "month": "2011-11",
+   "size": 191
+  },
+  {
+   "month": "2011-12",
+   "size": 28
+  }
+ ],
+ "cells": [
+  {
+   "cohort_month": "2009-12",
+   "period": 0,
+   "customers": 951
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 1,
+   "customers": 333
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 2,
+   "customers": 317
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 3,
+   "customers": 404
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 4,
+   "customers": 360
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 5,
+   "customers": 342
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 6,
+   "customers": 358
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 7,
+   "customers": 327
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 8,
+   "customers": 321
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 9,
+   "customers": 344
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 10,
+   "customers": 401
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 11,
+   "customers": 472
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 12,
+   "customers": 358
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 13,
+   "customers": 268
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 14,
+   "customers": 232
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 15,
+   "customers": 288
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 16,
+   "customers": 250
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 17,
+   "customers": 288
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 18,
+   "customers": 270
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 19,
+   "customers": 246
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 20,
+   "customers": 242
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 21,
+   "customers": 298
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 22,
+   "customers": 289
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 23,
+   "customers": 386
+  },
+  {
+   "cohort_month": "2009-12",
+   "period": 24,
+   "customers": 187
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 0,
+   "customers": 368
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 1,
+   "customers": 79
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 2,
+   "customers": 118
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 3,
+   "customers": 116
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 4,
+   "customers": 100
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 5,
+   "customers": 114
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 6,
+   "customers": 99
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 7,
+   "customers": 86
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 8,
+   "customers": 105
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 9,
+   "customers": 120
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 10,
+   "customers": 114
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 11,
+   "customers": 66
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 12,
+   "customers": 84
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 13,
+   "customers": 66
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 14,
+   "customers": 72
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 15,
+   "customers": 56
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 16,
+   "customers": 90
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 17,
+   "customers": 75
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 18,
+   "customers": 71
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 19,
+   "customers": 74
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 20,
+   "customers": 93
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 21,
+   "customers": 73
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 22,
+   "customers": 93
+  },
+  {
+   "cohort_month": "2010-01",
+   "period": 23,
+   "customers": 21
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 0,
+   "customers": 375
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 1,
+   "customers": 88
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 2,
+   "customers": 85
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 3,
+   "customers": 110
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 4,
+   "customers": 92
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 5,
+   "customers": 74
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 6,
+   "customers": 72
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 7,
+   "customers": 108
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 8,
+   "customers": 96
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 9,
+   "customers": 104
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 10,
+   "customers": 43
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 11,
+   "customers": 47
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 12,
+   "customers": 57
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 13,
+   "customers": 66
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 14,
+   "customers": 46
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 15,
+   "customers": 75
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 16,
+   "customers": 60
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 17,
+   "customers": 61
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 18,
+   "customers": 54
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 19,
+   "customers": 86
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 20,
+   "customers": 86
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 21,
+   "customers": 62
+  },
+  {
+   "cohort_month": "2010-02",
+   "period": 22,
+   "customers": 22
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 0,
+   "customers": 441
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 1,
+   "customers": 84
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 2,
+   "customers": 102
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 3,
+   "customers": 107
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 4,
+   "customers": 102
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 5,
+   "customers": 90
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 6,
+   "customers": 109
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 7,
+   "customers": 135
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 8,
+   "customers": 122
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 9,
+   "customers": 48
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 10,
+   "customers": 51
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 11,
+   "customers": 64
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 12,
+   "customers": 88
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 13,
+   "customers": 72
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 14,
+   "customers": 88
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 15,
+   "customers": 75
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 16,
+   "customers": 77
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 17,
+   "customers": 69
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 18,
+   "customers": 78
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 19,
+   "customers": 90
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 20,
+   "customers": 94
+  },
+  {
+   "cohort_month": "2010-03",
+   "period": 21,
+   "customers": 34
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 0,
+   "customers": 294
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 1,
+   "customers": 56
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 2,
+   "customers": 56
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 3,
+   "customers": 47
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 4,
+   "customers": 54
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 5,
+   "customers": 65
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 6,
+   "customers": 81
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 7,
+   "customers": 78
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 8,
+   "customers": 31
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 9,
+   "customers": 32
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 10,
+   "customers": 22
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 11,
+   "customers": 41
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 12,
+   "customers": 42
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 13,
+   "customers": 46
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 14,
+   "customers": 46
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 15,
+   "customers": 46
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 16,
+   "customers": 41
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 17,
+   "customers": 44
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 18,
+   "customers": 53
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 19,
+   "customers": 67
+  },
+  {
+   "cohort_month": "2010-04",
+   "period": 20,
+   "customers": 17
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 0,
+   "customers": 255
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 1,
+   "customers": 40
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 2,
+   "customers": 43
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 3,
+   "customers": 45
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 4,
+   "customers": 45
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 5,
+   "customers": 65
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 6,
+   "customers": 54
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 7,
+   "customers": 32
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 8,
+   "customers": 15
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 9,
+   "customers": 21
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 10,
+   "customers": 29
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 11,
+   "customers": 34
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 12,
+   "customers": 39
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 13,
+   "customers": 39
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 14,
+   "customers": 25
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 15,
+   "customers": 32
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 16,
+   "customers": 35
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 17,
+   "customers": 42
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 18,
+   "customers": 39
+  },
+  {
+   "cohort_month": "2010-05",
+   "period": 19,
+   "customers": 12
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 0,
+   "customers": 267
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 1,
+   "customers": 47
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 2,
+   "customers": 50
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 3,
+   "customers": 55
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 4,
+   "customers": 62
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 5,
+   "customers": 76
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 6,
+   "customers": 34
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 7,
+   "customers": 24
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 8,
+   "customers": 22
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 9,
+   "customers": 30
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 10,
+   "customers": 28
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 11,
+   "customers": 37
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 12,
+   "customers": 40
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 13,
+   "customers": 33
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 14,
+   "customers": 30
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 15,
+   "customers": 33
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 16,
+   "customers": 35
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 17,
+   "customers": 54
+  },
+  {
+   "cohort_month": "2010-06",
+   "period": 18,
+   "customers": 13
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 0,
+   "customers": 185
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 1,
+   "customers": 29
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 2,
+   "customers": 34
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 3,
+   "customers": 55
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 4,
+   "customers": 54
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 5,
+   "customers": 26
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 6,
+   "customers": 21
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 7,
+   "customers": 27
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 8,
+   "customers": 27
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 9,
+   "customers": 21
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 10,
+   "customers": 25
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 11,
+   "customers": 27
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 12,
+   "customers": 24
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 13,
+   "customers": 25
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 14,
+   "customers": 36
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 15,
+   "customers": 32
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 16,
+   "customers": 44
+  },
+  {
+   "cohort_month": "2010-07",
+   "period": 17,
+   "customers": 15
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 0,
+   "customers": 163
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 1,
+   "customers": 32
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 2,
+   "customers": 47
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 3,
+   "customers": 53
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 4,
+   "customers": 27
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 5,
+   "customers": 19
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 6,
+   "customers": 16
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 7,
+   "customers": 21
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 8,
+   "customers": 22
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 9,
+   "customers": 21
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 10,
+   "customers": 21
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 11,
+   "customers": 19
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 12,
+   "customers": 24
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 13,
+   "customers": 28
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 14,
+   "customers": 28
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 15,
+   "customers": 32
+  },
+  {
+   "cohort_month": "2010-08",
+   "period": 16,
+   "customers": 12
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 0,
+   "customers": 239
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 1,
+   "customers": 55
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 2,
+   "customers": 56
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 3,
+   "customers": 31
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 4,
+   "customers": 21
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 5,
+   "customers": 25
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 6,
+   "customers": 33
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 7,
+   "customers": 23
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 8,
+   "customers": 31
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 9,
+   "customers": 31
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 10,
+   "customers": 29
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 11,
+   "customers": 24
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 12,
+   "customers": 54
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 13,
+   "customers": 40
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 14,
+   "customers": 40
+  },
+  {
+   "cohort_month": "2010-09",
+   "period": 15,
+   "customers": 13
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 0,
+   "customers": 375
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 1,
+   "customers": 97
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 2,
+   "customers": 55
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 3,
+   "customers": 47
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 4,
+   "customers": 33
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 5,
+   "customers": 31
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 6,
+   "customers": 49
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 7,
+   "customers": 52
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 8,
+   "customers": 40
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 9,
+   "customers": 35
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 10,
+   "customers": 40
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 11,
+   "customers": 48
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 12,
+   "customers": 72
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 13,
+   "customers": 87
+  },
+  {
+   "cohort_month": "2010-10",
+   "period": 14,
+   "customers": 26
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 0,
+   "customers": 326
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 1,
+   "customers": 57
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 2,
+   "customers": 31
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 3,
+   "customers": 31
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 4,
+   "customers": 25
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 5,
+   "customers": 29
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 6,
+   "customers": 42
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 7,
+   "customers": 33
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 8,
+   "customers": 28
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 9,
+   "customers": 30
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 10,
+   "customers": 36
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 11,
+   "customers": 48
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 12,
+   "customers": 82
+  },
+  {
+   "cohort_month": "2010-11",
+   "period": 13,
+   "customers": 21
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 0,
+   "customers": 76
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 1,
+   "customers": 7
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 2,
+   "customers": 4
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 3,
+   "customers": 7
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 4,
+   "customers": 9
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 5,
+   "customers": 5
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 6,
+   "customers": 4
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 7,
+   "customers": 7
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 8,
+   "customers": 4
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 9,
+   "customers": 2
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 10,
+   "customers": 7
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 11,
+   "customers": 15
+  },
+  {
+   "cohort_month": "2010-12",
+   "period": 12,
+   "customers": 2
+  },
+  {
+   "cohort_month": "2011-01",
+   "period": 0,
+   "customers": 72
+  },
+  {
+   "cohort_month": "2011-01",
+   "period": 1,
+   "customers": 12
+  },
+  {
+   "cohort_month": "2011-01",
+   "period": 2,
+   "customers": 16
+  },
+  {
+   "cohort_month": "2011-01",
+   "period": 3,
+   "customers": 14
+  },
+  {
+   "cohort_month": "2011-01",
+   "period": 4,
+   "customers": 16
+  },
+  {
+   "cohort_month": "2011-01",
+   "period": 5,
+   "customers": 11
+  },
+  {
+   "cohort_month": "2011-01",
+   "period": 6,
+   "customers": 11
+  },
+  {
+   "cohort_month": "2011-01",
+   "period": 7,
+   "customers": 9
+  },
+  {
+   "cohort_month": "2011-01",
+   "period": 8,
+   "customers": 8
+  },
+  {
+   "cohort_month": "2011-01",
+   "period": 9,
+   "customers": 15
+  },
+  {
+   "cohort_month": "2011-01",
+   "period": 10,
+   "customers": 18
+  },
+  {
+   "cohort_month": "2011-01",
+   "period": 11,
+   "customers": 8
+  },
+  {
+   "cohort_month": "2011-02",
+   "period": 0,
+   "customers": 125
+  },
+  {
+   "cohort_month": "2011-02",
+   "period": 1,
+   "customers": 20
+  },
+  {
+   "cohort_month": "2011-02",
+   "period": 2,
+   "customers": 20
+  },
+  {
+   "cohort_month": "2011-02",
+   "period": 3,
+   "customers": 23
+  },
+  {
+   "cohort_month": "2011-02",
+   "period": 4,
+   "customers": 27
+  },
+  {
+   "cohort_month": "2011-02",
+   "period": 5,
+   "customers": 20
+  },
+  {
+   "cohort_month": "2011-02",
+   "period": 6,
+   "customers": 20
+  },
+  {
+   "cohort_month": "2011-02",
+   "period": 7,
+   "customers": 19
+  },
+  {
+   "cohort_month": "2011-02",
+   "period": 8,
+   "customers": 19
+  },
+  {
+   "cohort_month": "2011-02",
+   "period": 9,
+   "customers": 23
+  },
+  {
+   "cohort_month": "2011-02",
+   "period": 10,
+   "customers": 8
+  },
+  {
+   "cohort_month": "2011-03",
+   "period": 0,
+   "customers": 179
+  },
+  {
+   "cohort_month": "2011-03",
+   "period": 1,
+   "customers": 32
+  },
+  {
+   "cohort_month": "2011-03",
+   "period": 2,
+   "customers": 39
+  },
+  {
+   "cohort_month": "2011-03",
+   "period": 3,
+   "customers": 36
+  },
+  {
+   "cohort_month": "2011-03",
+   "period": 4,
+   "customers": 40
+  },
+  {
+   "cohort_month": "2011-03",
+   "period": 5,
+   "customers": 27
+  },
+  {
+   "cohort_month": "2011-03",
+   "period": 6,
+   "customers": 37
+  },
+  {
+   "cohort_month": "2011-03",
+   "period": 7,
+   "customers": 36
+  },
+  {
+   "cohort_month": "2011-03",
+   "period": 8,
+   "customers": 43
+  },
+  {
+   "cohort_month": "2011-03",
+   "period": 9,
+   "customers": 17
+  },
+  {
+   "cohort_month": "2011-04",
+   "period": 0,
+   "customers": 106
+  },
+  {
+   "cohort_month": "2011-04",
+   "period": 1,
+   "customers": 26
+  },
+  {
+   "cohort_month": "2011-04",
+   "period": 2,
+   "customers": 21
+  },
+  {
+   "cohort_month": "2011-04",
+   "period": 3,
+   "customers": 21
+  },
+  {
+   "cohort_month": "2011-04",
+   "period": 4,
+   "customers": 19
+  },
+  {
+   "cohort_month": "2011-04",
+   "period": 5,
+   "customers": 25
+  },
+  {
+   "cohort_month": "2011-04",
+   "period": 6,
+   "customers": 19
+  },
+  {
+   "cohort_month": "2011-04",
+   "period": 7,
+   "customers": 27
+  },
+  {
+   "cohort_month": "2011-04",
+   "period": 8,
+   "customers": 12
+  },
+  {
+   "cohort_month": "2011-05",
+   "period": 0,
+   "customers": 111
+  },
+  {
+   "cohort_month": "2011-05",
+   "period": 1,
+   "customers": 26
+  },
+  {
+   "cohort_month": "2011-05",
+   "period": 2,
+   "customers": 27
+  },
+  {
+   "cohort_month": "2011-05",
+   "period": 3,
+   "customers": 18
+  },
+  {
+   "cohort_month": "2011-05",
+   "period": 4,
+   "customers": 24
+  },
+  {
+   "cohort_month": "2011-05",
+   "period": 5,
+   "customers": 23
+  },
+  {
+   "cohort_month": "2011-05",
+   "period": 6,
+   "customers": 29
+  },
+  {
+   "cohort_month": "2011-05",
+   "period": 7,
+   "customers": 13
+  },
+  {
+   "cohort_month": "2011-06",
+   "period": 0,
+   "customers": 108
+  },
+  {
+   "cohort_month": "2011-06",
+   "period": 1,
+   "customers": 25
+  },
+  {
+   "cohort_month": "2011-06",
+   "period": 2,
+   "customers": 23
+  },
+  {
+   "cohort_month": "2011-06",
+   "period": 3,
+   "customers": 29
+  },
+  {
+   "cohort_month": "2011-06",
+   "period": 4,
+   "customers": 22
+  },
+  {
+   "cohort_month": "2011-06",
+   "period": 5,
+   "customers": 30
+  },
+  {
+   "cohort_month": "2011-06",
+   "period": 6,
+   "customers": 9
+  },
+  {
+   "cohort_month": "2011-07",
+   "period": 0,
+   "customers": 101
+  },
+  {
+   "cohort_month": "2011-07",
+   "period": 1,
+   "customers": 21
+  },
+  {
+   "cohort_month": "2011-07",
+   "period": 2,
+   "customers": 30
+  },
+  {
+   "cohort_month": "2011-07",
+   "period": 3,
+   "customers": 28
+  },
+  {
+   "cohort_month": "2011-07",
+   "period": 4,
+   "customers": 35
+  },
+  {
+   "cohort_month": "2011-07",
+   "period": 5,
+   "customers": 16
+  },
+  {
+   "cohort_month": "2011-08",
+   "period": 0,
+   "customers": 107
+  },
+  {
+   "cohort_month": "2011-08",
+   "period": 1,
+   "customers": 28
+  },
+  {
+   "cohort_month": "2011-08",
+   "period": 2,
+   "customers": 32
+  },
+  {
+   "cohort_month": "2011-08",
+   "period": 3,
+   "customers": 28
+  },
+  {
+   "cohort_month": "2011-08",
+   "period": 4,
+   "customers": 18
+  },
+  {
+   "cohort_month": "2011-09",
+   "period": 0,
+   "customers": 188
+  },
+  {
+   "cohort_month": "2011-09",
+   "period": 1,
+   "customers": 51
+  },
+  {
+   "cohort_month": "2011-09",
+   "period": 2,
+   "customers": 71
+  },
+  {
+   "cohort_month": "2011-09",
+   "period": 3,
+   "customers": 28
+  },
+  {
+   "cohort_month": "2011-10",
+   "period": 0,
+   "customers": 221
+  },
+  {
+   "cohort_month": "2011-10",
+   "period": 1,
+   "customers": 70
+  },
+  {
+   "cohort_month": "2011-10",
+   "period": 2,
+   "customers": 35
+  },
+  {
+   "cohort_month": "2011-11",
+   "period": 0,
+   "customers": 191
+  },
+  {
+   "cohort_month": "2011-11",
+   "period": 1,
+   "customers": 27
+  },
+  {
+   "cohort_month": "2011-12",
+   "period": 0,
+   "customers": 28
+  }
+ ],
+ "pooled": [
+  {
+   "period": 0,
+   "at_risk": 5852,
+   "retained": 5852,
+   "retention": "1.000000"
+  },
+  {
+   "period": 1,
+   "at_risk": 5824,
+   "retained": 1342,
+   "retention": "0.230426"
+  },
+  {
+   "period": 2,
+   "at_risk": 5633,
+   "retained": 1312,
+   "retention": "0.232913"
+  },
+  {
+   "period": 3,
+   "at_risk": 5412,
+   "retained": 1333,
+   "retention": "0.246305"
+  },
+  {
+   "period": 4,
+   "at_risk": 5224,
+   "retained": 1185,
+   "retention": "0.226838"
+  },
+  {
+   "period": 5,
+   "at_risk": 5117,
+   "retained": 1113,
+   "retention": "0.217510"
+  },
+  {
+   "period": 6,
+   "at_risk": 5016,
+   "retained": 1097,
+   "retention": "0.218700"
+  },
+  {
+   "period": 7,
+   "at_risk": 4908,
+   "retained": 1057,
+   "retention": "0.215363"
+  },
+  {
+   "period": 8,
+   "at_risk": 4797,
+   "retained": 946,
+   "retention": "0.197207"
+  },
+  {
+   "period": 9,
+   "at_risk": 4691,
+   "retained": 894,
+   "retention": "0.190578"
+  },
+  {
+   "period": 10,
+   "at_risk": 4512,
+   "retained": 872,
+   "retention": "0.193262"
+  },
+  {
+   "period": 11,
+   "at_risk": 4387,
+   "retained": 950,
+   "retention": "0.216549"
+  },
+  {
+   "period": 12,
+   "at_risk": 4315,
+   "retained": 966,
+   "retention": "0.223870"
+  },
+  {
+   "period": 13,
+   "at_risk": 4239,
+   "retained": 791,
+   "retention": "0.186601"
+  },
+  {
+   "period": 14,
+   "at_risk": 3913,
+   "retained": 669,
+   "retention": "0.170969"
+  },
+  {
+   "period": 15,
+   "at_risk": 3538,
+   "retained": 682,
+   "retention": "0.192764"
+  },
+  {
+   "period": 16,
+   "at_risk": 3299,
+   "retained": 644,
+   "retention": "0.195211"
+  },
+  {
+   "period": 17,
+   "at_risk": 3136,
+   "retained": 648,
+   "retention": "0.206633"
+  },
+  {
+   "period": 18,
+   "at_risk": 2951,
+   "retained": 578,
+   "retention": "0.195866"
+  },
+  {
+   "period": 19,
+   "at_risk": 2684,
+   "retained": 575,
+   "retention": "0.214232"
+  },
+  {
+   "period": 20,
+   "at_risk": 2429,
+   "retained": 532,
+   "retention": "0.219020"
+  },
+  {
+   "period": 21,
+   "at_risk": 2135,
+   "retained": 467,
+   "retention": "0.218735"
+  },
+  {
+   "period": 22,
+   "at_risk": 1694,
+   "retained": 404,
+   "retention": "0.238489"
+  },
+  {
+   "period": 23,
+   "at_risk": 1319,
+   "retained": 407,
+   "retention": "0.308567"
+  },
+  {
+   "period": 24,
+   "at_risk": 951,
+   "retained": 187,
+   "retention": "0.196635"
+  }
+ ]
+}

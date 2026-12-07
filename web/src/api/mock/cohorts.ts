@@ -1,98 +1,99 @@
 import type { Cohort, CohortCell, CohortsResponse, ScoreBasis } from '../contract';
-import type { FixtureCustomer } from './customers';
-import {
-  MONTH_COUNT,
-  MONTH_KEYS,
-  MONTH_LABELS,
-  PARTIAL_MONTH_DAYS,
-  PARTIAL_MONTH_LENGTH,
-  monthLabel,
-} from './period';
-
-const FULL_MONTH_DAYS = 30.4;
+import { COHORTS, CUSTOMERS, ratio } from './dataset';
 
 /**
- * The cohort matrix.
+ * The retention triangle, cell by cell, out of `cip.queries.product.COHORT_SQL`.
  *
- * Two things make it honest, and both are visible on screen rather than in a footnote:
+ * The counts are raw: a customer is retained in period p when they bought a product in the
+ * p-th month after their first one. Nothing is scaled. The old fixture scaled the partial
+ * month up to a full month before marking it censored, which quietly invented customers in
+ * a month the extract only covers for nine days; the real cells carry the nine days' worth
+ * of observation and the screen says so.
  *
- * 1. The last anti-diagonal lands in the month that is still being loaded, so it is
- *    observed for PARTIAL_MONTH_DAYS of PARTIAL_MONTH_LENGTH days. The observed count
- *    is scaled to the days actually seen, and the cell is marked `censored`. Cells past
- *    it are not observable at all and carry no retention value.
- * 2. The headline is the pooled average (retained / at risk), not the mean of the
- *    column. The old build published an unweighted mean, where a cohort of 28 counted
- *    as much as a cohort of 955; both are returned so the difference is visible.
+ * A cell exists only where the month has been observed. Past the last diagonal there is no
+ * row in the dump, so there is no cell: the triangle ends where the observation ends rather
+ * than continuing as a row of zeroes.
  */
-export function buildCohorts(customers: FixtureCustomer[], basis: ScoreBasis): CohortsResponse {
-  const byCohort = new Map<number, FixtureCustomer[]>();
-  for (const customer of customers) {
-    const list = byCohort.get(customer.cohortIndex) ?? [];
-    list.push(customer);
-    byCohort.set(customer.cohortIndex, list);
-  }
 
-  const cohorts: Cohort[] = [];
-  for (let c = 0; c < MONTH_COUNT; c += 1) {
-    const members = byCohort.get(c) ?? [];
-    const cells: CohortCell[] = [];
-    for (let p = 0; c + p < MONTH_COUNT; p += 1) {
-      const target = c + p;
-      const active = members.filter((m) => m.activeMonths.includes(target)).length;
-      const censored = target === MONTH_COUNT - 1;
-      const observedDays = censored ? PARTIAL_MONTH_DAYS : FULL_MONTH_DAYS;
-      const periodDays = censored ? PARTIAL_MONTH_LENGTH : FULL_MONTH_DAYS;
-      const observed = censored
-        ? Math.round((active * PARTIAL_MONTH_DAYS) / PARTIAL_MONTH_LENGTH)
-        : active;
-      cells.push({
-        period: p,
-        retained: observed,
-        retention: members.length === 0 ? 0 : observed / members.length,
-        censored,
-        observedDays: Math.round(observedDays),
-        periodDays: Math.round(periodDays),
-      });
-    }
-    cohorts.push({
-      month: MONTH_KEYS[c] ?? '',
-      label: MONTH_LABELS[c] ?? monthLabel(c),
-      size: members.length,
-      cells,
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function label(month: string): string {
+  const [year, index] = month.split('-');
+  const name = MONTHS[Number(index) - 1] ?? '';
+  return `${name} ${year}`;
+}
+
+export function buildCohorts(basis: ScoreBasis): CohortsResponse {
+  const partial = COHORTS.partial_month;
+  const cellsByCohort = new Map<string, CohortCell[]>();
+
+  for (const cell of COHORTS.cells) {
+    const list = cellsByCohort.get(cell.cohort_month) ?? [];
+    const isPartial = cell.cohort_month === partial.month;
+    const size = COHORTS.cohorts.find((c) => c.month === cell.cohort_month)?.size ?? 0;
+    // The partial month is the one the load only covers for part of its days. A cell that
+    // lands there is counted over the days observed, and says so.
+    const target = monthAfter(cell.cohort_month, cell.period);
+    const observed = target === partial.month;
+    list.push({
+      period: cell.period,
+      retained: cell.customers,
+      retention: size === 0 ? 0 : cell.customers / size,
+      censored: observed,
+      observedDays: observed ? partial.days_observed : daysInMonth(target),
+      periodDays: observed ? partial.days_in_month : daysInMonth(target),
     });
+    cellsByCohort.set(cell.cohort_month, list);
+    void isPartial;
   }
 
-  const pooled: { period: number; retention: number; censored: boolean }[] = [];
-  const unweighted: { period: number; retention: number }[] = [];
-  for (let p = 0; p < MONTH_COUNT; p += 1) {
-    let atRisk = 0;
-    let retained = 0;
-    const column: number[] = [];
-    let censored = false;
-    for (const cohort of cohorts) {
-      const cell = cohort.cells[p];
-      if (!cell) continue;
-      atRisk += cohort.size;
-      retained += cell.retained;
-      column.push(cell.retention);
-      if (cell.censored) censored = true;
-    }
-    if (atRisk === 0) continue;
-    pooled.push({ period: p, retention: retained / atRisk, censored });
-    unweighted.push({
-      period: p,
+  const cohorts: Cohort[] = COHORTS.cohorts.map((cohort) => ({
+    month: cohort.month,
+    label: label(cohort.month),
+    size: cohort.size,
+    cells: (cellsByCohort.get(cohort.month) ?? []).sort((a, b) => a.period - b.period),
+  }));
+
+  const pooled = COHORTS.pooled.map((row) => ({
+    period: row.period,
+    retention: ratio(row.retention) ?? (row.at_risk === 0 ? 0 : row.retained / row.at_risk),
+    censored: monthAfter(COHORTS.cohorts[0]?.month ?? '', row.period) === partial.month,
+  }));
+
+  // The unweighted mean of each column, kept because the old build published it and the
+  // difference between it and the pooled figure is the argument for pooling.
+  const unweighted = pooled.map((row) => {
+    const column = cohorts
+      .map((cohort) => cohort.cells.find((cell) => cell.period === row.period))
+      .filter((cell): cell is CohortCell => Boolean(cell))
+      .map((cell) => cell.retention);
+    return {
+      period: row.period,
       retention: column.length === 0 ? 0 : column.reduce((a, b) => a + b, 0) / column.length,
-    });
-  }
+    };
+  });
 
-  const singleInvoice = customers.filter((c) => c.frequency === 1).length;
+  const singleInvoice = CUSTOMERS.customers.filter((c) => c.frequency_orders === 1).length;
 
   return {
     basis,
     cohorts,
     pooled,
     unweighted,
-    censoringNote: `The load for ${monthLabel(MONTH_COUNT - 1)} covers ${PARTIAL_MONTH_DAYS} of ${PARTIAL_MONTH_LENGTH} days. Every cell on that diagonal is counted over the days observed and is marked as partial; cells past it are not observable and are left blank rather than estimated.`,
-    singleInvoiceShare: singleInvoice / customers.length,
+    censoringNote: `The load covers ${partial.month} for ${partial.days_observed} of ${partial.days_in_month} days. Cells that land in that month are counted over the days observed and marked as partial; there is no cell past the last observed month, because nothing has been observed there.`,
+    singleInvoiceShare: CUSTOMERS.count === 0 ? null : singleInvoice / CUSTOMERS.count,
   };
+}
+
+function monthAfter(month: string, periods: number): string {
+  const [year, index] = month.split('-').map(Number);
+  if (!year || !index) return '';
+  const zero = year * 12 + (index - 1) + periods;
+  return `${Math.floor(zero / 12)}-${String((zero % 12) + 1).padStart(2, '0')}`;
+}
+
+function daysInMonth(month: string): number {
+  const [year, index] = month.split('-').map(Number);
+  if (!year || !index) return 30;
+  return new Date(Date.UTC(year, index, 0)).getUTCDate();
 }

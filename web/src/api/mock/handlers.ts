@@ -28,18 +28,17 @@ import {
 import type { RetailApi } from '../client';
 import { buildAudiences, makeAudience } from './audiences';
 import { buildCohorts } from './cohorts';
+import { AS_OF, CUSTOMERS, HEALTH, REVENUE, RUNS, money } from './dataset';
 import { buildCustomers, buildTransactions, type FixtureCustomer } from './customers';
 import { buildAdmin, buildAlerts, buildExecutive, buildHealth, buildSearchIndex, buildWatchRules } from './ops';
-import { MONTH_KEYS, MONTH_COUNT, REF_DATE, daysBetween } from './period';
+import { daysBetween } from './period';
 import { buildRevenue } from './revenue';
 import { buildSegments, nonProductTotals } from './segments';
-import { SEGMENT_RULES } from './scoring';
-import { buildPlan, TOTAL_REVENUE } from './plan';
 
 /* -------------------------------------------------------------------- state -- */
 
 const customers = buildCustomers();
-const plan = buildPlan();
+
 const audienceStore: Audience[] = buildAudiences(customers);
 const watchRules = buildWatchRules(customers);
 const alertStore = buildAlerts(customers, watchRules);
@@ -49,10 +48,10 @@ const customersById = new Map(customers.map((c) => [c.id, c]));
 let role: Role = 'analyst';
 
 const BASIS: ScoreBasis = {
-  asOf: REF_DATE,
-  modelVersion: 'bgnbd-gg-2.3.0',
-  featureSetVersion: 'fs-7',
-  runId: 'run_98412',
+  asOf: AS_OF,
+  modelVersion: RUNS.scoring_runs[0]?.model_version ?? '',
+  featureSetVersion: RUNS.scoring_runs[0]?.feature_set_version ?? '',
+  runId: RUNS.scoring_runs[0]?.run_id ?? '',
   stale: false,
   fallback: null,
 };
@@ -251,15 +250,21 @@ export function createMockApi(): RetailApi {
     },
     basis: BASIS,
     scope: {
-      factRows: 779_425,
-      customers: customers.length,
-      invoices: 36_969,
-      revenue: TOTAL_REVENUE,
+      // From the load's own batch row, not from a number typed here.
+      factRows: HEALTH.load_batch[0]?.facts_written ?? null,
+      customers: CUSTOMERS.count,
+      // The warehouse does not publish an invoice count at this scope.
+      invoices: null,
+      revenue: money(REVENUE.totals.net),
       currency: 'GBP',
-      unattributedRows: 243_007,
-      unattributedRevenue: Math.round(TOTAL_REVENUE * 0.062),
-      windowStart: '2024-12-01',
-      windowEnd: REF_DATE,
+      // Facts with no customer key are counted by the loader, but not published as a
+      // number the interface can quote.
+      unattributedRows: null,
+      // The service does not publish a revenue figure for unattributed rows, and the old
+      // fixture invented one by taking 6.2% of the total. Unknown is the honest value.
+      unattributedRevenue: null,
+      windowStart: `${REVENUE.months[0]?.month ?? ''}-01`,
+      windowEnd: AS_OF,
     },
   });
 
@@ -277,12 +282,12 @@ export function createMockApi(): RetailApi {
 
     async getSegments(): Promise<SegmentsResponse> {
       await gate('getSegments');
-      return buildSegments(customers, BASIS);
+      return buildSegments(BASIS);
     },
 
     async getCohorts(): Promise<CohortsResponse> {
       await gate('getCohorts');
-      return buildCohorts(customers, BASIS);
+      return buildCohorts(BASIS);
     },
 
     async getRevenue(): Promise<RevenueResponse> {
@@ -305,7 +310,7 @@ export function createMockApi(): RetailApi {
       const customer = customersById.get(id);
       if (!customer) throw new ApiError(404, 'customer-not-found', `No account with id ${id}.`);
       const transactions = buildTransactions(customer);
-      const segment = buildSegments(customers, BASIS).segments.find((s) => s.id === customer.segmentId);
+      const segment = buildSegments(BASIS).segments.find((s) => s.id === customer.segmentId);
       const segmentHistory = buildSegmentHistory(customer);
       const previous = previousFromHistory(segmentHistory, customer.segmentName);
       const secondaryInvoices =
@@ -350,7 +355,7 @@ export function createMockApi(): RetailApi {
         segment: {
           id: customer.segmentId,
           name: customer.segmentName,
-          since: `${MONTH_KEYS[Math.min(MONTH_COUNT - 1, customer.cohortIndex + 1)] ?? '2026-01'}-01`,
+          since: customer.enteredAt.slice(0, 10),
           previous,
         },
         segmentHistory,
@@ -412,7 +417,7 @@ export function createMockApi(): RetailApi {
 
     async getHealth(): Promise<HealthResponse> {
       await gate('getHealth');
-      return buildHealth(BASIS, customers);
+      return buildHealth(BASIS);
     },
 
     async getAdmin(): Promise<AdminResponse> {
@@ -448,32 +453,38 @@ function previousFromHistory(
   return null;
 }
 
-const SEGMENT_ORDER = SEGMENT_RULES.map((rule) => rule.id);
-const NAME_BY_ID = new Map(SEGMENT_RULES.map((rule) => [rule.id, rule.name]));
-
 function buildSegmentHistory(customer: FixtureCustomer): CustomerProfile['segmentHistory'] {
-  const months = MONTH_KEYS.slice(Math.max(0, MONTH_COUNT - 8));
-  const currentIndex = SEGMENT_ORDER.indexOf(customer.segmentId);
-  // One move inside the retained window, and it lands a few months back. A history that
-  // flips every month is not a customer changing behaviour, it is a generator being
-  // lazy, and a reader spots it immediately.
-  const stepsBack = customer.frequency >= 6 ? 1 : 2;
-  const olderId =
-    currentIndex < 0
-      ? null
-      : (SEGMENT_ORDER[Math.min(SEGMENT_ORDER.length - 1, currentIndex + stepsBack)] ?? null);
-  const olderName = (olderId && NAME_BY_ID.get(olderId)) || customer.segmentName;
-  const arrivedAt = Math.max(1, months.length - 3);
-  const labels = months.map((_, i) => (i < arrivedAt ? olderName : customer.segmentName));
-  return months.map((month, i) => ({
-    month,
-    segmentName: labels[i] ?? customer.segmentName,
-    changed: i > 0 && labels[i - 1] !== labels[i],
-  }));
+  // One scoring run, so the read model holds one membership row per customer and one month of
+  // history. A longer history would be a reconstruction the data does not record, and the
+  // screen says when it has nothing to compare.
+  const month = customer.enteredAt.slice(0, 7);
+  return [{ month, segmentName: customer.segmentName, changed: false }];
 }
 
+/**
+ * A recommended action, when there is a model behind one.
+ *
+ * The read models carry no recommendation model, no survival probability and no 90-day value
+ * band, so on this data every call returns the first branch: the service says it has no
+ * recommendation rather than dressing a segment rule up as a scored one. The segment-specific
+ * text below is only reachable when a model that publishes those fields is wired in, and the
+ * numbers it quotes come from that model, never from arithmetic invented here.
+ */
 function recommend(customer: FixtureCustomer, rule: string): RecommendedAction {
   const value = customer.value90;
+  if (value === null || customer.pAlive === null) {
+    return {
+      headline: 'No recommendation model in this service',
+      rationale: `This account is in ${customer.segmentName} with ${customer.frequency} orders and ${customer.recencyDays} days since the last one. What to do about it is a judgement call: the service publishes no expected value and no survival probability, so it does not dress one up.`,
+      because: [
+        'A recommendation without a model behind it is an opinion with a confidence label.',
+        rule ? `Segment rule: ${rule}.` : 'The service publishes a rules hash, not rule text.',
+      ],
+      confidence: 'low',
+      channel: 'none',
+      expectedIncremental: null,
+    };
+  }
   const base = {
     expectedIncremental: { low: Math.round(value.p10 * 0.18), high: Math.round(value.p90 * 0.42) },
   };
@@ -560,5 +571,5 @@ function recommend(customer: FixtureCustomer, rule: string): RecommendedAction {
   }
 }
 
-export { DEFAULT_ASSUMPTIONS, nonProductTotals, plan, daysBetween };
+export { DEFAULT_ASSUMPTIONS, nonProductTotals, daysBetween };
 export type { TransactionLine, WatchRule };
