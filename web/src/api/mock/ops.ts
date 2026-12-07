@@ -34,12 +34,6 @@ import type { Role } from '../contract';
  *   action on this warehouse yet.
  */
 
-function hoursBetween(iso: string, now: number): number {
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return 0;
-  return Math.max(0, (now - then) / 3_600_000);
-}
-
 function checkState(status: string): CheckState {
   const value = status.toLowerCase();
   if (value === 'pass' || value === 'ok') return 'pass';
@@ -49,19 +43,18 @@ function checkState(status: string): CheckState {
 }
 
 export function buildHealth(basis: ScoreBasis): HealthResponse {
-  const now = Date.now();
   const newest = [...HEALTH.freshness].sort((a, b) => (a.refreshed_at < b.refreshed_at ? 1 : -1))[0];
+  // A published snapshot has no running clock. The row's own refreshed_at is a fact about the
+  // load; the age between it and today is a fact about the reader's browser, and in a demo that
+  // is opened months later it would say the service is dead. So the snapshot reports the date it
+  // was taken and states that no age is measured, rather than printing a number that decays.
   const freshness = newest
     ? {
         asOf: newest.as_of,
-        hoursOld: Math.round(hoursBetween(newest.refreshed_at, now) * 10) / 10,
-        slaHours: newest.sla_hours,
-        state:
-          hoursBetween(newest.refreshed_at, now) <= newest.sla_hours
-            ? ('fresh' as const)
-            : hoursBetween(newest.refreshed_at, now) <= newest.sla_hours * 2
-              ? ('late' as const)
-              : ('stale' as const),
+        mode: 'snapshot' as const,
+        hoursOld: null,
+        slaHours: null,
+        state: 'not-published' as const,
       }
     : null;
 

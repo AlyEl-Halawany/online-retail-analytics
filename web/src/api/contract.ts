@@ -729,9 +729,17 @@ export interface JobRun {
 
 export interface FreshnessReport {
   asOf: IsoDate;
-  hoursOld: number;
-  slaHours: number;
-  state: 'fresh' | 'late' | 'stale';
+  /**
+   * How the report was produced. A live deployment measures the age of the freshest input
+   * against the wall clock; a published snapshot cannot, because its clock stopped on the day
+   * it was taken, and an age that grows in a static demo reads as a dead service.
+   */
+  mode: 'live' | 'snapshot';
+  /** Hours since the freshest input, null in a snapshot where no clock is running. */
+  hoursOld: number | null;
+  /** The service level the age is measured against, null when no age is measured. */
+  slaHours: number | null;
+  state: 'fresh' | 'late' | 'stale' | 'not-published';
 }
 
 export interface DriftSignal {

@@ -285,7 +285,12 @@ describe('health and admin', () => {
     const health = await api.getHealth();
     expect(health.lastScoringRun?.state).toBe('succeeded');
     expect(health.lastScoringRun?.finishedAt).toBeTruthy();
-    expect(health.freshness?.slaHours ?? 0).toBeGreaterThan(0);
+    // A published snapshot has no running clock: it reports the date it was taken and says no
+    // age is measured, rather than printing an age that grows with the reader's calendar.
+    expect(health.freshness?.mode).toBe('snapshot');
+    expect(health.freshness?.hoursOld).toBeNull();
+    expect(health.freshness?.state).toBe('not-published');
+    expect(health.freshness?.asOf).toBe('2011-12-09');
     expect(health.checks).toHaveLength(16);
     expect(health.checks.every((c) => c.state === 'pass')).toBe(true);
     expect(health.runs.length).toBeGreaterThanOrEqual(2);

@@ -103,30 +103,45 @@ export function HealthRoute() {
           <div className="pbi-kpi-row">
             <div className="pbi-kpi">
               <span className="pbi-kpi-label">Score freshness</span>
-              <span className="pbi-kpi-value">
-                {health.data.freshness ? hoursAgo(health.data.freshness.hoursOld) : 'unknown'}
-              </span>
-              <span className="pbi-kpi-hint">
-                {health.data.freshness ? (
-                  <>
-                    service level {health.data.freshness.slaHours}h ·{' '}
-                    <Signal
-                      tone={
-                        health.data.freshness.state === 'fresh'
-                          ? 'good'
-                          : health.data.freshness.state === 'late'
-                            ? 'warn'
-                            : 'bad'
-                      }
-                      compact
-                    >
-                      {health.data.freshness.state}
-                    </Signal>
-                  </>
-                ) : (
-                  'the service reported no dataset'
-                )}
-              </span>
+              {health.data.freshness?.mode === 'snapshot' ? (
+                <>
+                  <span className="pbi-kpi-value" data-size="sm">
+                    {date(health.data.freshness.asOf)}
+                  </span>
+                  <span className="pbi-kpi-hint" data-testid="freshness-snapshot">
+                    fixed snapshot, one load · no live age published
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="pbi-kpi-value">
+                    {health.data.freshness?.hoursOld != null
+                      ? hoursAgo(health.data.freshness.hoursOld)
+                      : 'unknown'}
+                  </span>
+                  <span className="pbi-kpi-hint">
+                    {health.data.freshness ? (
+                      <>
+                        service level {health.data.freshness.slaHours ?? 0}h ·{' '}
+                        <Signal
+                          tone={
+                            health.data.freshness.state === 'fresh'
+                              ? 'good'
+                              : health.data.freshness.state === 'late'
+                                ? 'warn'
+                                : 'bad'
+                          }
+                          compact
+                        >
+                          {health.data.freshness.state}
+                        </Signal>
+                      </>
+                    ) : (
+                      'the service reported no dataset'
+                    )}
+                  </span>
+                </>
+              )}
             </div>
             <div className="pbi-kpi">
               <span className="pbi-kpi-label">Last successful scoring run</span>
@@ -154,10 +169,23 @@ export function HealthRoute() {
             </div>
             <div className="pbi-kpi">
               <span className="pbi-kpi-label">Drift signals</span>
-              <span className="pbi-kpi-value">
-                {count(health.data.drift.filter((d) => d.state !== 'pass').length)}
-              </span>
-              <span className="pbi-kpi-hint">features past PSI threshold</span>
+              {health.data.drift.length === 0 ? (
+                <>
+                  <span className="pbi-kpi-value" data-size="sm">
+                    not published
+                  </span>
+                  <span className="pbi-kpi-hint" data-testid="drift-not-published">
+                    not computed in this snapshot · absent, not zero
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="pbi-kpi-value">
+                    {count(health.data.drift.filter((d) => d.state !== 'pass').length)}
+                  </span>
+                  <span className="pbi-kpi-hint">features past PSI threshold</span>
+                </>
+              )}
             </div>
           </div>
 
@@ -272,6 +300,41 @@ export function HealthRoute() {
               </p>
             </div>
           </Section>
+          <Section
+            label="ABOUT THE DATA"
+            title="Where this dataset comes from, and what was done to it"
+            testId="data-credit"
+          >
+            <div className={styles.stack}>
+              <p className={styles.proseSm}>
+                The transactions behind every number here are the{' '}
+                <a
+                  href="https://archive.ics.uci.edu/dataset/502/online+retail+ii"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Online Retail II
+                </a>{' '}
+                dataset from the UCI Machine Learning Repository (dataset 502), by Daqing Chen,
+                licensed{' '}
+                <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+                  CC BY 4.0
+                </a>
+                , DOI{' '}
+                <a href="https://doi.org/10.24432/C5CG6D" target="_blank" rel="noreferrer">
+                  10.24432/C5CG6D
+                </a>
+                .
+              </p>
+              <p className={styles.proseSm}>
+                The data has been transformed into the read models this demo serves: cleaned,
+                typed, deduplicated and aggregated into segment, cohort, revenue, retention and
+                value tables, then scored by this platform's own rules and models. Those changes
+                are the platform's, not the authors', and the authors do not endorse this use.
+              </p>
+            </div>
+          </Section>
+
         </div>
       )}
     </RouteFrame>
