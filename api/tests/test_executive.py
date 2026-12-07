@@ -67,6 +67,9 @@ def test_the_forecast_is_the_published_one(client, tokens):
     assert set(rejected) == {"trend_seasonal", "seasonal_naive_drift", "sarimax"}
     assert Decimal(str(rejected["trend_seasonal"]["mae"])) == Decimal("75255.08")
     assert rejected["sarimax"]["mape"] == 98.71
+    # A timestamp, not a Python repr: ISO 8601 with the T and the offset.
+    assert "T" in forecast["computed_at"]
+    assert forecast["computed_at"][-6] in "+-"
     assert forecast["caveat"]
     assert forecast["run_id"] == "job-seed-forecast"
 
