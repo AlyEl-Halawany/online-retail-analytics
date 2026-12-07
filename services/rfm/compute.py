@@ -242,7 +242,9 @@ def compute(snapshot: pd.DataFrame, as_of) -> tuple[dict, pd.DataFrame]:
             "customers": int(row.customers),
             "customer_share": num(row.customers / len(scored)),
             "revenue_net": num(row.revenue_net, 2),
-            "revenue_share": num(row.revenue_net / total_revenue) if total_revenue else None,
+            # Postgres hands numeric columns back as Decimal, DuckDB as float;
+            # dividing a Decimal by a float raises, so coerce the money side.
+            "revenue_share": num(float(row.revenue_net) / total_revenue) if total_revenue else None,
             "avg_monetary": num(row.avg_monetary, 2),
             "median_recency_days": num(row.median_recency_days, 1),
             "median_frequency": num(row.median_frequency, 1),
