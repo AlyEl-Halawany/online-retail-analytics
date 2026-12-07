@@ -7,7 +7,6 @@ censoring, the likelihood) do not need a warehouse at all.
 
 from __future__ import annotations
 
-import os
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -17,18 +16,28 @@ import pytest
 
 
 def data_root() -> Path:
-    return Path(os.environ.get("ORA_DATA_DIR", "data/platform"))
+    """The root the product itself resolves: ORA_DATA_DIR, else <repo>/data.
+
+    Asking cip.config rather than re-deriving the path here is the point: the
+    skip check and the fixtures must look where the service looks, or a
+    checkout with no data errors instead of skipping.
+    """
+    from cip.config import paths
+
+    return paths().root
 
 
 @pytest.fixture(scope="session")
 def loaded_paths():
     """The real warehouse, when it has been loaded."""
-    facts = data_root() / "warehouse" / "facts"
-    if not facts.is_dir() or not any(facts.rglob("*.parquet")):
-        pytest.skip(f"no loaded warehouse under {data_root()}; run scripts/load.py")
     from cip.config import paths
 
-    return paths()
+    resolved = paths()
+    facts = resolved.warehouse / "facts"
+    if not facts.is_dir() or not any(facts.rglob("*.parquet")):
+        pytest.skip(f"no loaded warehouse under {facts}; run scripts/load.py")
+
+    return resolved
 
 
 @pytest.fixture(scope="session")
