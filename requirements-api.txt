@@ -1,0 +1,11 @@
+# Dependencies of the api and service test suites that requirements-platform.txt
+# does not already cover. Derived by installing requirements-platform.txt alone
+# into a clean environment and running the two suites until nothing was missing;
+# statsmodels stays out on purpose, because only pipelines/legacy_sarimax.py
+# imports it and neither suite does.
+fastapi>=0.115.0
+pydantic>=2.7.0
+httpx>=0.27.0           # starlette's TestClient
+PyJWT>=2.8.0            # auth/tokens.py
+argon2-cffi>=23.1.0     # auth/passwords.py
+scipy>=1.11.0           # models/bgnbd.py, services/clv, services/forecast
