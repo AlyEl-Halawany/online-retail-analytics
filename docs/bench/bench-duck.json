@@ -1,0 +1,36 @@
+{
+  "engine": "duckdb",
+  "as_of": "2011-12-09",
+  "queries": {
+    "customer_lookup": {
+      "median_ms": 0.69,
+      "min_ms": 0.67,
+      "max_ms": 0.75,
+      "rows": 1
+    },
+    "segment_drilldown": {
+      "median_ms": 1.44,
+      "min_ms": 1.39,
+      "max_ms": 1.48,
+      "rows": 50
+    },
+    "segment_summary": {
+      "median_ms": 0.85,
+      "min_ms": 0.84,
+      "max_ms": 0.86,
+      "rows": 10
+    },
+    "cohort_matrix_parquet": {
+      "median_ms": 690.06,
+      "min_ms": 649.9,
+      "max_ms": 723.98,
+      "rows": 325
+    },
+    "full_rescore_parquet": {
+      "median_ms": 836.57,
+      "min_ms": 808.5,
+      "max_ms": 855.22,
+      "rows": 5876
+    }
+  }
+}
