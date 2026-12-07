@@ -67,6 +67,11 @@ did not reconcile. The first account is `analyst@example.com` /
 `correct-horse-battery` unless `APP_BOOTSTRAP_EMAIL` and `APP_BOOTSTRAP_PASSWORD` say
 otherwise. `docker compose down -v` starts again from nothing.
 
+The no-Docker path below is the one CI runs on every push. The container path is
+documented and reviewed, and it has not been run end to end: no Docker daemon was
+available where this was built. Treat the container path as the intended route and the
+command sequence below as the one that is exercised.
+
 **Without Docker**, the same order, one process per step, on DuckDB and then on Postgres:
 
 ```bash
