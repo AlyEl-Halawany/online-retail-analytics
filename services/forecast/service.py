@@ -9,7 +9,7 @@ from cip.config import FEATURE_SET_VERSION, Paths, paths as default_paths
 from cip.storage.store import Store, open_store
 
 from ..common import lineage, readmodels
-from . import compute
+from . import candidates, compute
 
 ASSUMPTIONS = (
     "Revenue is product sales net of credits on price-valid lines, by business month. Postage, "
@@ -39,6 +39,10 @@ def run(
 
     baseline = payload["backtest"]["models"]["seasonal_naive"]
     winner = payload["backtest"]["models"][payload["backtest"]["winner"]]
+    payload["feature_set_version"] = feature_set_version
+    payload["backtest"]["rejected"] = candidates.rejected(
+        payload["backtest"]["models"], payload["backtest"]["reference"], payload["backtest"]["winner"]
+    )
     checks = [
         lineage.check(
             "partial_month_excluded",
@@ -57,6 +61,13 @@ def run(
             "winner_is_scored",
             winner["origins"] > 0 and winner["mae"] <= baseline["mae"] + 1e-9,
             f"{payload['backtest']['winner']} MAE {winner['mae']} against reference {baseline['mae']}",
+        ),
+        lineage.check(
+            "rejected_candidates_carried",
+            len(payload["backtest"]["rejected"]) >= 2
+            and any(entry["model"] == "sarimax" for entry in payload["backtest"]["rejected"]),
+            f"{len(payload['backtest']['rejected'])} losing candidates published with their numbers, "
+            "SARIMAX among them",
         ),
         lineage.check(
             "intervals_non_negative",

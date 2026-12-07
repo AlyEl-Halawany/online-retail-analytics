@@ -248,6 +248,12 @@ def compute(monthly: pd.DataFrame, as_of: date) -> tuple[dict, pd.DataFrame]:
 
     payload = {
         "as_of": str(as_of),
+        "model_version": MODEL_VERSION,
+        "caveat": (
+            "Twenty-four complete months, two Decembers and a nine-day final month support a "
+            "seasonal-naive projection with a wide empirical band. They do not support a model "
+            "that claims to know the next December better than the last one."
+        ),
         "series": {
             "months_total": int(len(monthly)),
             "complete_months": int(len(complete)),
