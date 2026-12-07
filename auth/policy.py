@@ -32,7 +32,11 @@ JOB_RESCORE = "rescore"
 JOB_COHORT = "cohort"
 JOB_EXPORT = "export_audience"
 JOB_QUALITY = "quality_sweep"
-ALL_JOB_KINDS = frozenset({JOB_RESCORE, JOB_COHORT, JOB_EXPORT, JOB_QUALITY})
+#: Training fits a model and can promote it, which changes what every score
+#: means. It is an analytical job, not a marketing one: the analyst role may
+#: commission it, the marketing roles may not.
+JOB_TRAIN = "train_model"
+ALL_JOB_KINDS = frozenset({JOB_RESCORE, JOB_COHORT, JOB_EXPORT, JOB_QUALITY, JOB_TRAIN})
 
 
 POLICY: dict[Role, RolePolicy] = {
@@ -57,7 +61,7 @@ POLICY: dict[Role, RolePolicy] = {
             }
         ),
         level=ScopeLevel.CUSTOMER,
-        job_kinds=frozenset({JOB_RESCORE, JOB_COHORT, JOB_QUALITY}),
+        job_kinds=frozenset({JOB_RESCORE, JOB_COHORT, JOB_QUALITY, JOB_TRAIN}),
         note="every customer, every segment; may commission analytical jobs",
     ),
     Role.MARKETING_MANAGER: RolePolicy(

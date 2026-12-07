@@ -38,12 +38,18 @@ METRIC_EXPECTED_90D_VALUE = "expected_90d_value"
 METRIC_P_ALIVE = "p_alive"
 METRIC_RFM_SCORE = "rfm_score"
 METRIC_MONETARY_NET = "monetary_net"
+#: The promoted model's churn probability for the next 90 days. Separate from
+#: ``rfm_score`` on purpose: one is a rank from the rule-based segment, the other
+#: is a fitted probability, and a screen that showed one as the other would be
+#: lying about where the number came from.
+METRIC_CHURN_90D = "churn_risk_90d"
 
 METRIC_UNITS: dict[str, str] = {
     METRIC_EXPECTED_90D_VALUE: "GBP",
     METRIC_P_ALIVE: "probability",
     METRIC_RFM_SCORE: "score_111_555",
     METRIC_MONETARY_NET: "GBP",
+    METRIC_CHURN_90D: "probability",
 }
 
 #: ``source`` on a score row. ``model`` means a fitted model produced it;

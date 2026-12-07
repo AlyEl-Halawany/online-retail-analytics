@@ -493,3 +493,49 @@ cancellation from 2010 lands.
   pipeline someone edits in place.
 - `tests/test_equality.py`: an incremental snapshot recomputed from the state of
   an earlier `as_of` is byte-for-byte equal to a full rebuild, dtypes included.
+
+---
+
+## Scoring model: training, the promotion gate, and drift
+
+The worker scores customers with whichever model version the registry has
+promoted, and falls back to the rule-based RFM source when nothing is promoted.
+Promotion is a data change: no code change, no restart.
+
+**The target is 90-day churn risk.** Not value: BG/NBD already answers the value
+question in the analytics workstream, and a second value model would put two
+different numbers for the same thing on one screen.
+
+```bash
+# fit a candidate, backtest it on the latest snapshot, promote it only if it wins
+python -m worker --once --job-id <id>      # kind: train_model, as_of: 2011-09-09
+```
+
+- **The model** is logistic regression on eight `feature_snapshot` features,
+  fitted with numpy, deterministic to the last digit.
+- **The split is time-based**: the holdout is the latest snapshot whose 90-day
+  label window closes inside the warehouse. Earlier snapshots train, the latest
+  is held out, and a snapshot whose window runs past the end of the data is
+  excluded rather than labelled.
+- **The gate** is `auc - incumbent_auc >= 0.01` and `auc >= 0.55` on the same
+  holdout rows, against the rule-based source's churn signal. A candidate that
+  fails is registered as `rejected` with the reason and the delta; the incumbent
+  keeps scoring. Too little history registers `insufficient_history` and fits
+  nothing.
+- **Drift** is the population stability index of every input feature and of the
+  predictions, computed on every scoring run against the fixed reference window
+  the promoted model was trained on. Below 0.10 `ok`, 0.10-0.25 `watch`, at or
+  above 0.25 `alert`. Stored per run, served by `GET /models/drift`, and never a
+  reason to stop serving scores.
+
+| Endpoint | What it answers |
+| --- | --- |
+| `GET /models` | what is live, what was tried, the gate, the latest drift |
+| `GET /models/promoted` | the version tonight's scores will carry |
+| `GET /models/{version}` | metrics, incumbent, gate, decision, coefficients |
+| `GET /models/drift` | latest PSI reading with its thresholds and meaning |
+| `GET /models/drift/history` | the series |
+| `POST /models/{version}/promote` | promote a version that won its gate (ops admin, audited) |
+
+`docs/adr/0004-churn-model-and-promotion-gate.md` has the reasoning, the gate's
+numbers and what the drift bands mean.

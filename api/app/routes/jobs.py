@@ -31,7 +31,7 @@ router = APIRouter(tags=["jobs"])
 
 NO_DATA = {"x-data-level": "none"}
 
-JobKind = Literal["rescore", "cohort", "export_audience", "quality_sweep"]
+JobKind = Literal["rescore", "cohort", "export_audience", "quality_sweep", "train_model"]
 
 #: Kinds that cannot run without an as_of: they are defined against a snapshot.
 KINDS_REQUIRING_AS_OF = {"rescore", "cohort", "export_audience"}

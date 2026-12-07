@@ -24,7 +24,17 @@ from api.settings import Settings
 from . import errors
 from .deps import AppState, new_request_id, utcnow
 from .routes import audit as audit_routes
-from .routes import admin, audiences, auth_routes, customers, jobs, ops, segments, watchlists
+from .routes import (
+    admin,
+    audiences,
+    auth_routes,
+    customers,
+    jobs,
+    models,
+    ops,
+    segments,
+    watchlists,
+)
 
 LOG = logging.getLogger("api")
 
@@ -88,4 +98,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(audiences.router)
     app.include_router(watchlists.router)
     app.include_router(admin.router)
+    app.include_router(models.router)
     return app

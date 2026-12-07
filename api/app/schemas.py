@@ -660,3 +660,83 @@ class UserRow(ApiModel):
 class UserList(ApiModel):
     users: list[UserRow]
     count: int
+
+
+# ---------------------------------------------------------------------------
+# Models: the registry, the gate and drift
+# ---------------------------------------------------------------------------
+
+
+class ModelVersionRow(ApiModel):
+    """One candidate or promoted version, with the numbers it was judged on."""
+
+    model_version: str
+    kind: str
+    target: str
+    status: str
+    decision: str
+    decision_reason: str
+    as_of: date | None = None
+    training_start: date | None = None
+    training_end: date | None = None
+    holdout_as_of: date | None = None
+    train_rows: int | None = None
+    holdout_rows: int | None = None
+    metrics: dict | None = None
+    incumbent_version: str | None = None
+    incumbent_metrics: dict | None = None
+    delta_auc: float | None = None
+    computed_at: datetime | None = None
+    promoted_at: datetime | None = None
+    promoted_by: str | None = None
+
+
+class ModelVersionDetail(ModelVersionRow):
+    gate: dict | None = None
+    artifact: dict | None = None
+
+
+class DriftFeature(ApiModel):
+    feature: str
+    psi: float | None = None
+    reason: str | None = None
+    reference_n: int | None = None
+    current_n: int | None = None
+    current_mean: float | None = None
+
+
+class ModelDrift(ApiModel):
+    model_version: str
+    as_of: date
+    run_id: str
+    status: str
+    status_meaning: str | None = None
+    max_feature_psi: float | None = None
+    prediction_psi: float | None = None
+    features: list[DriftFeature] = Field(default_factory=list)
+    reference_as_of: date | None = None
+    thresholds: dict = Field(default_factory=dict)
+    threshold_meaning: str | None = None
+    rows: int | None = None
+    computed_at: datetime | None = None
+
+
+class ModelOverview(ApiModel):
+    promoted: ModelVersionRow | None = None
+    versions: list[ModelVersionRow] = Field(default_factory=list)
+    gate: dict = Field(default_factory=dict)
+    drift: ModelDrift | None = None
+    warnings: list[str] = Field(default_factory=list)
+
+
+class ModelPromoted(ApiModel):
+    promoted: ModelVersionRow | None = None
+    drift: ModelDrift | None = None
+    warnings: list[str] = Field(default_factory=list)
+
+
+class ModelDriftHistory(ApiModel):
+    model_version: str | None = None
+    series: list[ModelDrift] = Field(default_factory=list)
+    count: int = 0
+    warnings: list[str] = Field(default_factory=list)
