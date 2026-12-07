@@ -118,20 +118,20 @@ export function ExecutiveRoute() {
       )}
       {brief.data && (
         <div className={styles.stack}>
-          <div className={styles.figures}>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Budget under discussion</span>
-              <span className={styles.figureValue}>{numberOrUnknown(brief.data.budget, money)}</span>
-              <span className={styles.figureHint}>this month, retention only</span>
+          <div className="pbi-kpi-row">
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Budget under discussion</span>
+              <span className="pbi-kpi-value">{numberOrUnknown(brief.data.budget, money)}</span>
+              <span className="pbi-kpi-hint">this month, retention only</span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Revenue at risk, 90 days</span>
-              <span className={styles.figureValue}>{numberOrUnknown(brief.data.revenueAtRisk, money)}</span>
-              <span className={styles.figureHint}>if nothing is done</span>
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Revenue at risk, 90 days</span>
+              <span className="pbi-kpi-value">{numberOrUnknown(brief.data.revenueAtRisk, money)}</span>
+              <span className="pbi-kpi-hint">if nothing is done</span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Proposed spend</span>
-              <span className={styles.figureValue}>
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Proposed spend</span>
+              <span className="pbi-kpi-value">
                 {numberOrUnknown(
                   brief.data.lines.reduce<number | null>(
                     (sum, line) => (sum === null || line.proposedSpend === null ? sum : sum + line.proposedSpend),
@@ -140,11 +140,11 @@ export function ExecutiveRoute() {
                   money,
                 )}
               </span>
-              <span className={styles.figureHint}>across {brief.data.lines.length} levers</span>
+              <span className="pbi-kpi-hint">across {brief.data.lines.length} levers</span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Incremental, total range</span>
-              <span className={styles.figureValue} data-size="sm">
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Incremental, total range</span>
+              <span className="pbi-kpi-value" data-size="sm">
                 {numberOrUnknown(
                   brief.data.lines.reduce<number | null>(
                     (sum, line) =>
@@ -167,7 +167,7 @@ export function ExecutiveRoute() {
                   money,
                 )}
               </span>
-              <span className={styles.figureHint}>not a sum of independent bets</span>
+              <span className="pbi-kpi-hint">not a sum of independent bets</span>
             </div>
           </div>
 
@@ -178,10 +178,10 @@ export function ExecutiveRoute() {
           >
             {brief.data.forecast.available ? (
               <div className={styles.stackTight}>
-                <span className={styles.figureValue}>
+                <span className="pbi-kpi-value">
                   {numberOrUnknown(brief.data.forecast.value, money)}
                 </span>
-                <span className={styles.figureHint}>
+                <span className="pbi-kpi-hint">
                   range {numberOrUnknown(brief.data.forecast.low, money)} to{' '}
                   {numberOrUnknown(brief.data.forecast.high, money)} across{' '}
                   {numberOrUnknown(brief.data.forecast.runsConsidered, count)} runs

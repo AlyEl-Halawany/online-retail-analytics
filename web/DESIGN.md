@@ -38,18 +38,46 @@ Three failures shaped the design more than any preference of mine:
 
 ## 2. Structure
 
-### One ground
+### The report canvas
 
-There is one surface. Not a page with cards on it, not a content area floating over a
-chrome-coloured shell. The ground runs from the top of the command bar to the bottom of the
-last table, and everything sits on it.
+There is one ground, and it is a report canvas. Every question a screen answers sits inside
+a visual: a bordered container with a title bar, the way a page in a BI report is built. The
+canvas is grey, the visuals sit one step above it, the field list runs down the left edge and
+the page tabs run along the bottom.
 
-Separation is done with hairlines and space, not with containers. A `Section` is a label, a
-title, a hairline above it and a lot of room around it. Nothing has a border on four sides,
-nothing has a shadow, nothing has a radius worth noticing. When two blocks of content need
-to be told apart, they get a rule between them or a change of background tint, and the
-reader's eye does the rest. A box around content says "this is a widget", and almost nothing
-here is a widget.
+This is a deliberate reversal of an earlier draft of this document, which argued that a box
+around content says "this is a widget" and almost nothing here is a widget. That was wrong
+for this product. Each block on these screens is a question with an answer in it, and a
+reader comparing eight of them on one page needs to see where one ends and the next begins
+without reading anything. The container earns its border by doing that job. Three rules keep
+it from turning into a card:
+
+1. **The container carries no colour of its own.** The border is a hairline, the title bar
+   is the same fill as the body, and the only elevation is a single pixel of shadow that
+   separates the visual from the canvas. Every colour on the page belongs to data or to
+   signal.
+2. **The title bar is a title and nothing else.** A label, the question, and the two
+   affordances a report reader expects (focus, filters), which are decorative and marked
+   `aria-hidden` because there is nothing behind them yet. It is not a toolbar.
+3. **Nothing nests.** A visual inside a visual is a card, and a card is what this design is
+   trying to avoid. Where a screen needs two levels, the inner level is a table, a list or a
+   chart, never another container.
+
+Provenance (as-of date, model version, run id) sits in a footer rule at the bottom of the
+visual, not in the title bar. It is always present and it never competes with the question.
+
+The headline figures across the top of a page are KPI cards: the one other element with a box
+of its own, because a headline figure is a claim the page makes before the reader has read
+anything. They carry a label, a value and a one-line basis, and the value is mono and
+tabular so two of them can be compared by their digits.
+
+### The field list
+
+The field pane on the left is the report author's map of the model: the tables, the fields
+inside them, and the page that shows each field. It answers the question a sceptical reader
+asks first, which is what this number is made of. It is a map, not a query builder; clicking
+a field takes you to the page that owns it. Below 1080px it collapses, and the page tabs
+carry navigation alone.
 
 ### The command bar
 
@@ -76,13 +104,17 @@ different products:
 | Administrator | Health, Admin, Segments, Customers, Audiences, Watchlist |
 
 An executive has three destinations because an executive has three questions. Adding a
-fourth would be a claim about how they work that I cannot support. The rail is text only.
-Eight identical pictograms are a menu a user has to learn twice, once to read and once to
-remember, and words are already the thing they are trying to read.
+fourth would be a claim about how they work that I cannot support.
 
-The active item is marked three ways at once: a 2px rule on the left edge, a weight change,
-and a leading mark. Colour is never the only signal that something is selected, because
-colour is the one signal a meaningful share of users cannot rely on.
+The destinations are the page tabs along the bottom edge, the way a report's pages are. There
+is no second navigation: eight pages do not need a rail and a tab strip, and two lists of the
+same links is one too many. Tabs are text only, because eight identical pictograms are a menu
+a user has to learn twice, once to read and once to remember.
+
+The active tab is marked three ways at once: it lifts out of the strip onto the canvas fill,
+its ink takes the accent, and it carries `aria-current="page"` for assistive technology.
+Colour is never the only signal that something is selected, because colour is the one signal
+a meaningful share of users cannot rely on.
 
 ---
 
@@ -167,12 +199,20 @@ makes 25 rows of a segment table fit on a laptop screen without scrolling.
 
 ## 5. Colour
 
-Colour carries data and signal. It never carries chrome.
+Colour carries data, signal and selection. It never carries decoration.
 
-There is no "primary button colour" separate from ink. A primary action is an ink-filled
-button; a secondary action is a hairline and a word. Interaction is expressed with weight, a
-rule and a marker. This keeps the palette free for the two things that need it: the chart
-series and the signal states.
+There is exactly one accent: a blue, used for the selected page tab, the focus ring, the
+active slicer tile, the primary action and the one series colour that means "this is the
+thing you asked about". Nothing else in the product is blue. A reader who sees blue anywhere
+can assume it marks a choice or a focus, and the palette stays free for the two things that
+need the rest of it: the series and the signal states.
+
+The series palette follows the familiar report-tool category order, one hue per category, the
+same order on every page, so a reader who learns that the first category is blue reads every
+visual the same way. The hues are darkened (and lightened in the dark theme) from the stock
+palette until every mark clears 3:1 against its ground, which the stock values do not: the
+stock light blue measures 2.9:1 on this canvas. `tokens.test.ts` enforces that bar, so the
+palette cannot drift back into decoration.
 
 **Signals** are four hues plus a neutral, each with a text colour, a fill and a wash:
 `good`, `warn`, `bad`, `info`, `idle`. Every signal is also a glyph and a word (`✓ pass`,
@@ -180,8 +220,8 @@ series and the signal states.
 reader that a check failed.
 
 **Series** are six colours chosen to stay separable in both themes and under the common
-forms of colour blindness, and they are used in a fixed order so the same series is the same
-colour on every screen.
+forms of colour blindness, used in a fixed order so the same series is the same colour on
+every screen, and checked at 3:1 against the ground in both themes.
 
 **Heat** is a six-step ramp plus a censored step. The censored step is deliberately not part
 of the ramp: it is a grey with a hatch drawn over it, so a partially observed cell cannot be

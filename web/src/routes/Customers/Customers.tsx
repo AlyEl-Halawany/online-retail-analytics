@@ -419,45 +419,45 @@ export function CustomerDetailRoute() {
       )}
       {customer.data && (
         <div className={styles.stack}>
-          <div className={styles.figures}>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Revenue, lifetime</span>
-              <span className={styles.figureValue}>{money(customer.data.scores.monetary)}</span>
-              <span className={styles.figureHint}>
+          <div className="pbi-kpi-row">
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Revenue, lifetime</span>
+              <span className="pbi-kpi-value">{money(customer.data.scores.monetary)}</span>
+              <span className="pbi-kpi-hint">
                 {money(customer.data.nonProductRevenue)} of it non-product
               </span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Orders</span>
-              <span className={styles.figureValue}>{count(customer.data.scores.frequency)}</span>
-              <span className={styles.figureHint}>
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Orders</span>
+              <span className="pbi-kpi-value">{count(customer.data.scores.frequency)}</span>
+              <span className="pbi-kpi-hint">
                 avg {money(customer.data.scores.monetary / Math.max(1, customer.data.scores.frequency))}
               </span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Recency</span>
-              <span className={styles.figureValue}>{customer.data.scores.recencyDays}d</span>
-              <span className={styles.figureHint}>since last invoice</span>
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Recency</span>
+              <span className="pbi-kpi-value">{customer.data.scores.recencyDays}d</span>
+              <span className="pbi-kpi-hint">since last invoice</span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>90-day value</span>
-              <span className={styles.figureValue} data-size="sm">
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">90-day value</span>
+              <span className="pbi-kpi-value" data-size="sm">
                 {customer.data.scores.value90
                   ? `${money(customer.data.scores.value90.p10)} - ${money(customer.data.scores.value90.p90)}`
                   : 'unknown'}
               </span>
-              <span className={styles.figureHint}>
+              <span className="pbi-kpi-hint">
                 {customer.data.scores.value90
                   ? `median ${money(customer.data.scores.value90.p50)}`
                   : 'no value band published'}
               </span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>RFM</span>
-              <span className={styles.figureValue} data-size="sm">
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">RFM</span>
+              <span className="pbi-kpi-value" data-size="sm">
                 {customer.data.scores.r}·{customer.data.scores.f}·{customer.data.scores.m}
               </span>
-              <span className={styles.figureHint}>fixed thresholds, not quintiles</span>
+              <span className="pbi-kpi-hint">fixed thresholds, not quintiles</span>
             </div>
           </div>
 

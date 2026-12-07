@@ -69,19 +69,19 @@
   /* Categorical series ramp. Ordered so that adjacent series differ in lightness as
      well as hue; the palette is checked for deuteranope separation in
      src/design/__tests__/charts.test.ts. */
-  --p-series-1: #1b4b43;
-  --p-series-2: #8a4b12;
-  --p-series-3: #3b3f8c;
-  --p-series-4: #7a1f4e;
-  --p-series-5: #4a5a1e;
-  --p-series-6: #1e4f6b;
+  --p-series-1: #0f7ad9;
+  --p-series-2: #12239e;
+  --p-series-3: #c4501c;
+  --p-series-4: #6b007b;
+  --p-series-5: #d6339a;
+  --p-series-6: #744ec2;
 
-  --p-series-1-d: #7fd1bc;
-  --p-series-2-d: #e2a06a;
-  --p-series-3-d: #a0a6f0;
-  --p-series-4-d: #ee8fb8;
-  --p-series-5-d: #bfd06a;
-  --p-series-6-d: #8cc4de;
+  --p-series-1-d: #4fa8ff;
+  --p-series-2-d: #5c6be8;
+  --p-series-3-d: #f08050;
+  --p-series-4-d: #c07be0;
+  --p-series-5-d: #f081c4;
+  --p-series-6-d: #a78bfa;
 
   /* Sequential ramp for the cohort heatmap. Six steps, monotonic in lightness. */
   --p-heat-0: #f2f0eb;

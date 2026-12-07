@@ -2,13 +2,13 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--s-ground);
+  background: var(--s-canvas);
   color: var(--s-ink);
 }
 
 .body {
   display: grid;
-  grid-template-columns: var(--s-rail-w) minmax(0, 1fr);
+  grid-template-columns: var(--s-pane-w) minmax(0, 1fr);
   align-items: start;
   flex: 1 1 auto;
   min-height: 0;
@@ -16,9 +16,9 @@
 
 .main {
   min-width: 0;
-  max-width: var(--s-content-max);
-  padding: 0 var(--s-page-pad) 0 calc(var(--s-page-pad) * 0.75);
+  padding: var(--p-space-4);
   outline: none;
+  background: var(--s-canvas);
 }
 
 .main:focus-visible {
@@ -57,12 +57,14 @@
   color: var(--s-ink);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1080px) {
   .body {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
+@media (max-width: 860px) {
   .main {
-    padding: 0 var(--p-space-5);
+    padding: var(--p-space-3);
   }
 }

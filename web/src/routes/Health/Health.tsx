@@ -100,13 +100,13 @@ export function HealthRoute() {
       )}
       {health.data && (
         <div className={styles.stack}>
-          <div className={styles.figures}>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Score freshness</span>
-              <span className={styles.figureValue}>
+          <div className="pbi-kpi-row">
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Score freshness</span>
+              <span className="pbi-kpi-value">
                 {health.data.freshness ? hoursAgo(health.data.freshness.hoursOld) : 'unknown'}
               </span>
-              <span className={styles.figureHint}>
+              <span className="pbi-kpi-hint">
                 {health.data.freshness ? (
                   <>
                     service level {health.data.freshness.slaHours}h ·{' '}
@@ -128,36 +128,36 @@ export function HealthRoute() {
                 )}
               </span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Last successful scoring run</span>
-              <span className={styles.figureValue} data-size="sm">
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Last successful scoring run</span>
+              <span className="pbi-kpi-value" data-size="sm">
                 {health.data.lastScoringRun
                   ? dateTime(
                       health.data.lastScoringRun.finishedAt ?? health.data.lastScoringRun.startedAt,
                     )
                   : 'never'}
               </span>
-              <span className={styles.figureHint}>
+              <span className="pbi-kpi-hint">
                 {health.data.lastScoringRun
                   ? `${count(health.data.lastScoringRun.rowsOut)} customers scored`
                   : 'no scoring run recorded'}
               </span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Quality checks failing</span>
-              <span className={styles.figureValue}>
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Quality checks failing</span>
+              <span className="pbi-kpi-value">
                 {count(health.data.checks.filter((c) => c.state === 'fail').length)}
               </span>
-              <span className={styles.figureHint}>
+              <span className="pbi-kpi-hint">
                 {count(health.data.checks.filter((c) => c.state === 'warn').length)} warning
               </span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Drift signals</span>
-              <span className={styles.figureValue}>
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Drift signals</span>
+              <span className="pbi-kpi-value">
                 {count(health.data.drift.filter((d) => d.state !== 'pass').length)}
               </span>
-              <span className={styles.figureHint}>features past PSI threshold</span>
+              <span className="pbi-kpi-hint">features past PSI threshold</span>
             </div>
           </div>
 

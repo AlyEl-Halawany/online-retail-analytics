@@ -189,3 +189,64 @@ a:hover {
     --s-page-pad: 14px;
   }
 }
+
+/* ------------------------------------------------------- report primitives ---- */
+/* KPI cards, the row of headline figures across the top of a report page. They are the
+   only elements in the product with a box of their own besides a visual, because a
+   headline figure is a claim the page makes before the reader has read anything. */
+
+.pbi-kpi-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--p-space-3);
+}
+
+.pbi-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-space-2);
+  min-width: 0;
+  padding: var(--p-space-4);
+  background: var(--s-visual);
+  border: var(--p-rule-hair) solid var(--s-visual-border);
+  box-shadow: var(--s-visual-shadow);
+}
+
+.pbi-kpi-label {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  letter-spacing: var(--p-track-wide);
+  text-transform: uppercase;
+  color: var(--s-ink-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pbi-kpi-value {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-xl);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--s-ink);
+  overflow-wrap: anywhere;
+}
+
+.pbi-kpi-hint {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  color: var(--s-ink-quaternary);
+}
+
+@media (max-width: 860px) {
+  .pbi-kpi-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .pbi-kpi-value {
+    font-size: var(--p-text-lg);
+  }
+}
