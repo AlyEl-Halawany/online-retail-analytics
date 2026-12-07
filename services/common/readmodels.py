@@ -85,13 +85,20 @@ def monthly_revenue(paths: Paths, as_of: date) -> pd.DataFrame:
     for column in ("sale_revenue", "credit_revenue", "net_revenue"):
         out[column] = out[column].map(lambda v: float(v) if v is not None else 0.0)
 
+    # Coverage is a property of the extract's window, not of a month's own sales
+    # dates: a retailer with no orders on 30 January still has a complete
+    # January. The window is the first and last business date in the whole fact
+    # table at or before as_of.
+    extract_min = min(out["first_date"])
+    extract_max = min(max(out["last_date"]), as_of)
+
     rows = []
     for row in out.itertuples(index=False):
         start = row.month
         end = month_end(start)
         days_in_month = (end - start).days + 1
-        observed_from = max(row.first_date, start)
-        observed_to = min(row.last_date, as_of, end)
+        observed_from = max(extract_min, start)
+        observed_to = min(extract_max, end)
         days_observed = max(0, (observed_to - observed_from).days + 1)
         if observed_from == start and observed_to == end:
             status = "complete"

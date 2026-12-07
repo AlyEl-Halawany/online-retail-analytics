@@ -67,13 +67,14 @@ def _summary(name: str, content: dict) -> str:
             f"model MAE {payload['evaluation']['bgnbd_gamma_gamma']['mae']} vs "
             f"trailing-90 {payload['evaluation']['trailing_90d']['mae']} vs "
             f"seasonal naive {payload['evaluation']['seasonal_naive']['mae']}  |  "
-            f"winner: {payload['evaluation']['winner']}"
+            f"winner: {payload['winner']}"
         )
     if name == "forecast":
         return (
             f"{payload['series']['complete_months']} complete months  |  "
-            f"reference seasonal naive MAE {payload['backtest']['seasonal_naive']['mae']}  |  "
-            f"winner: {payload['backtest']['winner']}"
+            f"reference seasonal naive MAE {payload['backtest']['models']['seasonal_naive']['mae']}  |  "
+            f"winner: {payload['backtest']['winner']} "
+            f"(beats reference: {payload['backtest']['beats_reference']})"
         )
     return ""
 
