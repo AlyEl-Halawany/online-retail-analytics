@@ -57,7 +57,7 @@ def test_snapshot_roundtrip_in_postgres(loaded_paths):
     store = open_store(loaded_paths, url=URL)
     try:
         snapshots.reset_state(store)
-        full = snapshots.full_snapshot(loaded_paths, store, date(2011, 12, 9))
+        full = snapshots.snapshot(loaded_paths, store, date(2011, 12, 9), "full")
         stored = store.scalar(
             "SELECT count(*) FROM feature_snapshot WHERE as_of = " + store.placeholder,
             [date(2011, 12, 9)],
