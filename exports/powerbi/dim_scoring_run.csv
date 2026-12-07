@@ -1,2 +1,2 @@
 run_key,as_of,model_version,feature_set_version,customers_scored
-job-seed,2011-12-09,rfm-rules-1,fs1,8
+run-bootstrap-0001,2011-12-09,rfm-rules-1,fs1,5876
