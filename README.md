@@ -242,10 +242,10 @@ database is DuckDB. Facts are Parquet either way (see
 ### What it produces, measured
 
 One load of the real extract (1,067,371 rows, 25 months, 2009-12 to 2011-12).
-Cold, projecting 1.07 million rows straight out of the xlsx, it takes about 76
-seconds and nearly all of that is the projection; against an extract already
-landed as Parquet it is about 22 seconds. The figures below are the same either
-way:
+Cold, projecting 1.07 million rows straight out of the xlsx, it takes roughly 75
+to 100 seconds depending on the machine, nearly all of it the projection; against
+an extract already landed as Parquet it is about 22 seconds. The figures below are
+the same either way:
 
 | figure | value |
 | --- | --- |
