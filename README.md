@@ -10,7 +10,7 @@ on screen can be trusted.
 | | |
 |---|---|
 | Customers scored | 5,878 from 779,425 cleaned transaction lines |
-| Revenue in the book | GBP 17.4M net over 25 months (Dec 2009 – Dec 2011) |
+| Revenue in the book | GBP 17.4M of sales, GBP 16.4M net of returns, over 25 months (Dec 2009 – Dec 2011) |
 | Screens | 10, each with a light and a dark theme, at 1440 and 420 px |
 | Tests | 43 frontend unit tests, 4 end-to-end, plus the service's own suite |
 
@@ -250,14 +250,42 @@ in about 22 seconds:
 | facts written | 1,033,036 |
 | duplicate rows collapsed into an `occurrences` count | 34,335 |
 | invoices | 53,628 |
-| customers | 5,942 |
+| customers | 5,942 identified keys: 5,878 ever bought, 5,876 have product facts |
 | gross revenue | GBP 20,465,198.39 |
 | credits | GBP -1,462,050.61 |
 | bookkeeping adjustments | GBP -147,614.08 |
-| **net revenue** | **GBP 18,855,533.70** |
+| **ledger net, every row** | **GBP 18,855,533.70** |
+| net on valid prices only | GBP 19,014,209.84 |
 
 `scripts/check.py` asserts every one of those numbers, and fails with the actual
-value beside the expected one.
+value beside the expected one. The two net figures differ by the extract's five
+negative-price adjustment rows, GBP -158,676.14, which every revenue measure
+excludes and the ledger total includes.
+
+### Three scopes, one set of facts
+
+The warehouse reports revenue at three scopes, and each one is the row below it
+with something taken away:
+
+| Scope | Facts | Customers | Sales | Returns | Adjustments | Net |
+| --- | --- | --- | --- | --- | --- | --- |
+| Every fact in the warehouse | 1,033,036 | 5,942 identified, plus 235,151 facts with no customer id | 20,465,198.39 | -1,462,050.61 | -147,614.08 | 18,855,533.70 |
+| Identified customers only | 797,885 | 5,942 | 17,374,804.27 | -1,084,812.98 | 0.00 | 16,289,991.29 |
+| Identified customers, product lines only: the customer book | 794,223 | 5,876 | 17,068,567.97 | -709,953.43 | 0.00 | 16,358,614.54 |
+
+The second row drops the 235,151 facts that carry no customer id, which is walk-in
+demand the platform cannot attribute: 3,090,394.12 of sales, 377,237.63 of returns
+and all 147,614.08 of the adjustments leave with them. The third row drops the
+non-merchandise lines, postage, manual adjustments, fees and discounts: 306,236.30
+of sales and 374,859.55 of returns, which raises the net by 68,623.25 because those
+lines are net negative. Each row satisfies sales + returns + adjustments = net.
+
+**The product's headline is the book's net, GBP 16,358,614.54**, because it is the
+only figure that is net of returns, attributed to a customer, and equal to the sum
+of the rows the interface serves. GBP 17,374,804.27 is the same book's sales before
+returns; GBP 18,855,533.70 is a warehouse control total that includes walk-in demand
+with no customer. `docs/powerbi.md` carries the same table, because the Power BI
+export has to reconcile to the same facts.
 
 ### Two corrections to the earlier profile
 

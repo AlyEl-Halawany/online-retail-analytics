@@ -1,9 +1,10 @@
 """Export the read models as a star schema for Power BI.
 
-One fact table and five dimensions, written as UTF-8 CSVs into ``exports/powerbi``. The grain
-of the fact table is one row per customer per scoring run. Nothing is aggregated on the way
-out: a report that sums a pre-aggregated table is a report nobody can audit, and the segment
-totals in the interface are sums of exactly these rows.
+Two fact tables and five dimensions, written as UTF-8 CSVs into ``exports/powerbi``. The grain
+of the scoring fact is one row per customer per scoring run; the activity fact is one row per
+customer per recent line. Nothing is aggregated on the way out: a report that sums a
+pre-aggregated table is a report nobody can audit, and the segment totals in the interface are
+sums of exactly these rows.
 
 The source is the same file-backed DuckDB the service reads, so the numbers here are the
 numbers the screens show. To regenerate against a real load:
@@ -270,6 +271,58 @@ def main(argv: list[str] | None = None) -> int:
         fact,
     )
     print(f"fact_customer_score.csv     {n:>6} rows")
+
+    # ---- fact_customer_activity ---------------------------------------------
+    # The 20 most recent product lines per customer, as the 360 view reads them.
+    # A second fact table at a different grain: one row per customer per line,
+    # not one row per customer. It joins to dim_customer and dim_date and to
+    # nothing else; joining it to the score fact multiplies both.
+    activity = database.execute(
+        "select customer_id, seq, fact_id, invoice_no, business_date, fact_kind, stock_code,"
+        " description, quantity, line_revenue, run_id"
+        " from customer_recent_activity order by customer_id, seq"
+    ).fetchall()
+    lines = []
+    for (
+        customer_id,
+        seq,
+        fact_id,
+        invoice_no,
+        business_date,
+        fact_kind,
+        stock_code,
+        description,
+        quantity,
+        line_revenue,
+        run_id,
+    ) in activity:
+        day = business_date.date() if hasattr(business_date, "date") else business_date
+        lines.append(
+            (
+                customer_id,
+                run_id,
+                int(day.strftime("%Y%m%d")),
+                seq,
+                fact_id,
+                invoice_no,
+                day.isoformat(),
+                fact_kind,
+                stock_code,
+                description,
+                quantity,
+                line_revenue,
+            )
+        )
+    n = write_csv(
+        out / "fact_customer_activity.csv",
+        [
+            "customer_key", "run_key", "date_key", "seq", "fact_id", "invoice_no",
+            "business_date", "fact_kind", "stock_code", "description", "quantity",
+            "line_revenue",
+        ],
+        lines,
+    )
+    print(f"fact_customer_activity.csv  {n:>6} rows")
 
     database.close()
     print(f"\nwritten to {out}")

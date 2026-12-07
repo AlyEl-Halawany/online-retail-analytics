@@ -9,7 +9,8 @@ What is here:
 
 ```
 exports/powerbi/
-  fact_customer_score.csv    the fact table
+  fact_customer_score.csv    the fact table: one row per customer per scoring run
+  fact_customer_activity.csv the customer 360: one row per customer per recent line
   dim_customer.csv
   dim_segment.csv
   dim_scoring_run.csv
@@ -58,11 +59,35 @@ is there so the book can be reconciled against the extract's published sales fig
 | `dim_scoring_run` | `run_key` | run id, with its model and feature-set versions |
 | `dim_metric` | `metric_key` | what each measure is and its unit |
 | `dim_date` | `date_key` | one row per calendar day between the first and last date in the data |
+| `fact_customer_activity` | `customer_key` + `seq` | the grain of the second fact table; unique together |
 
-In Power BI's Model view, create four many-to-one, single-direction relationships from the
-fact table to `dim_customer`, `dim_segment`, `dim_scoring_run` and `dim_date`. Mark
-`dim_date` as the date table. `dim_metric` is a documentation table: it is not joined, because
-the fact table is already wide, and joining it would multiply rows.
+In Power BI's Model view, create four many-to-one, single-direction relationships from
+`fact_customer_score` to `dim_customer`, `dim_segment`, `dim_scoring_run` and `dim_date`. Add
+two more from `fact_customer_activity` to `dim_customer` and `dim_date`, and none to
+`dim_segment` or `dim_scoring_run`, which it does not carry. Mark `dim_date` as the date
+table. `dim_metric` is a documentation table: it is not joined, because the fact table is
+already wide, and joining it would multiply rows.
+
+## The second fact table: recent activity
+
+**`fact_customer_activity` is one row per customer per recent line**, at most twenty per
+customer: the 20 most recent product lines by business date, invoice and line number, which is
+what the customer 360 page shows under recent activity. It holds 103,773 rows across 5,876
+customers, because a customer with fewer than twenty lines has fewer rows.
+
+Columns: `customer_key`, `run_key`, `date_key` (YYYYMMDD of the line), `seq` (1 is the most
+recent line for that customer), `fact_id` (the warehouse fact id, stable across runs),
+`invoice_no`, `business_date`, `fact_kind` (`sale` or `credit`), `stock_code`, `description`,
+`quantity`, `line_revenue`.
+
+Keys: `customer_key` + `seq` is unique. Join it to `dim_customer` and `dim_date` and to
+nothing else. Do not join it to `fact_customer_score`: both carry `customer_key`, so a direct
+relationship would multiply every score row by up to twenty lines. Keep them on separate
+pages, or put `dim_customer` between them.
+
+It is a sample of recent lines, not a ledger. Its `line_revenue` sums to GBP 2,483,491.40,
+which is not revenue: it holds at most twenty lines per customer and it includes credit lines
+with negative revenue. Revenue comes from `fact_customer_score` and nowhere else.
 
 ## Loading it
 
@@ -71,7 +96,7 @@ the fact table is already wide, and joining it would multiply rows.
 2. Set `date_key` to Whole Number in the fact table and to Whole Number in `dim_date`;
    `dim_date[date]` to Date; every money column to Fixed Decimal Number; `return_rate` and
    `monetary_percentile` to Decimal Number.
-3. **Close & Apply**, then open Model view and create the four relationships above.
+3. **Close & Apply**, then open Model view and create the six relationships above.
 4. Right-click `dim_date` → **Mark as date table** → `date`.
 
 Alternatively use **Get data → Folder** on `exports/powerbi` and expand; the CSV route is
