@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Data: the extract and the warehouse are rebuilt by the loader, not carried in git
+data/raw/
+data/warehouse/
+data/processed/
+*.duckdb
+*.duckdb.wal
+*.xlsx
+
+# Frontend
+web/node_modules/
+web/dist/
+web/coverage/
+web/test-results/
+web/playwright-report/
+web/.vite/
+
+# Local environment
+.env
+.env.local
+.DS_Store
+
+# Landing zone: written by the loader and the fixtures, rebuilt on demand
+data/landing/

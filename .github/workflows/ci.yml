@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+jobs:
+  foundation:
+    name: ingest, checks, tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cip
+          POSTGRES_PASSWORD: cip
+          POSTGRES_DB: cip
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cip" --health-interval 2s
+          --health-timeout 3s --health-retries 30
+    env:
+      ORA_DATA_DIR: ${{ github.workspace }}/data/platform
+      DATABASE_URL: postgresql://cip:cip@localhost:5432/cip
+      # The Postgres-only tests are gated on this; the rest run on DuckDB alone.
+      ORA_TEST_DATABASE_URL: postgresql://cip:cip@localhost:5432/cip
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements-platform.txt
+
+      # The real extract, not a fixture. 1,067,371 rows, ~90MB.
+      - name: Fetch Online Retail II
+        run: |
+          mkdir -p data/raw
+          curl -sSL -o /tmp/online-retail-ii.zip \
+            "https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip"
+          unzip -o -q /tmp/online-retail-ii.zip -d data/raw
+
+      - name: Unit tests (no database)
+        run: pytest -q tests -m "not postgres"
+
+      - name: Load, snapshot, checks
+        run: |
+          python scripts/load.py --as-of 2011-12-09
+          python scripts/check.py --as-of 2011-12-09
+
+      - name: Incremental equals full rebuild
+        run: pytest -q tests -m "postgres or equality"
+
+      - name: Benchmark (recorded, not asserted)
+        run: python scripts/bench.py --as-of 2011-12-09 --out bench.json

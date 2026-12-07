@@ -1,0 +1,8 @@
+# Platform (workstream W0) runtime and test dependencies.
+# The existing requirements.txt stays as it is for the research code.
+pandas>=2.0.0
+pyarrow>=14.0.0
+duckdb>=1.0.0
+openpyxl>=3.1.0
+psycopg[binary]>=3.1.0
+pytest>=8.0.0
