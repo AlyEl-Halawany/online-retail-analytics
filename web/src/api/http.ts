@@ -185,6 +185,8 @@ export class HttpApi implements RetailApi {
       modelVersion: dto.model_version,
       featureSetVersion: dto.feature_set_version,
       runId: dto.run_id,
+      rulesHash: null,
+      segmentVersion: null,
       stale: dto.stale,
       // The service marks a response stale rather than naming a fallback reason, so the
       // reason stays unknown and the label states what is true: scores are rule-based.
@@ -383,8 +385,10 @@ export class HttpApi implements RetailApi {
       points,
       // The service publishes no interval on this series; the projection carries its own.
       bandSource: null,
+      bandLabel: null,
       backtest: null,
       retired: null,
+      projectionPoints: null,
       projection: {
         label: typeof forecast.kind === 'string' ? forecast.kind : null,
         point: num(forecast.point as string | undefined),
@@ -436,6 +440,9 @@ export class HttpApi implements RetailApi {
           lastOrderAt: item.as_of,
           firstOrderAt: item.entered_at ?? item.as_of,
           trend: null,
+          // The HTTP mapping does not read a trend ratio yet; null is what an
+          // unpopulated field looks like, not a flat trend.
+          trendRatio: null,
           flags: [],
         });
       }
@@ -703,9 +710,9 @@ export class HttpApi implements RetailApi {
         avgRevenuePerCustomer: num(revenue.avg_revenue_per_customer as string | undefined),
       },
       forecast: {
-        // The service labels its projection (`naive_projection`) and returns the caveat that
-        // says why it is null below three runs. Both travel to the screen rather than being
-        // flattened into a number.
+        // This mapping predates the published forecast read model: the older projection
+        // fields are read here and the artifact itself arrives as `published`.
+        published: null,
         label: typeof forecast.kind === 'string' ? forecast.kind : null,
         method: typeof forecast.method === 'string' ? forecast.method : null,
         value: num(forecast.point as string | number | undefined),
@@ -759,6 +766,8 @@ export class HttpApi implements RetailApi {
       modelVersion: asOfRow?.model_version ?? null,
       featureSetVersion: asOfRow?.feature_set_version ?? null,
       runId: asOfRow?.run_id ?? null,
+      rulesHash: null,
+      segmentVersion: null,
       stale: oncall.verdict !== 'ok' || freshness.some((row) => row.status === 'stale'),
       fallback: null,
       ageHours: asOfRow?.age_hours ?? null,

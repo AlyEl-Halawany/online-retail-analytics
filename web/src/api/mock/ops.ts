@@ -12,6 +12,7 @@ import type {
   SearchHit,
   WatchRule,
 } from '../contract';
+import { buildForecast } from './forecast';
 import { HEALTH, REVENUE, RUNS, SEGMENTS, money, segmentLabel } from './dataset';
 import type { FixtureCustomer } from './customers';
 import { ROLE_GRANTS } from '@/app/session';
@@ -242,17 +243,23 @@ export function buildExecutive(basis: ScoreBasis, _customers: FixtureCustomer[])
       customers,
       avgRevenuePerCustomer: net === null || customers === 0 ? null : net / customers,
     },
-    forecast: {
-      label: null,
-      method: null,
-      value: null,
-      runsConsidered: RUNS.scoring_runs.length,
-      low: null,
-      high: null,
-      available: false,
-      caveat:
-        'No forecast is published. The warehouse stores one scoring run and no model output, so a projection would have nothing behind it.',
-    },
+    forecast: (() => {
+      const forecast = buildForecast();
+      const first = forecast.points[0] ?? null;
+      return {
+        label: forecast.available
+          ? `${forecast.model} ${forecast.modelVersion}, next three months`
+          : null,
+        method: forecast.available ? forecast.intervalMethod : null,
+        value: first?.point ?? null,
+        runsConsidered: forecast.backtest?.origins ?? null,
+        low: first?.low80 ?? null,
+        high: first?.high80 ?? null,
+        available: forecast.available,
+        caveat: forecast.caveat,
+        published: forecast,
+      };
+    })(),
     segmentMix: SEGMENTS.segments.map((row) => ({
       segment: segmentLabel(row.segment),
       customers: row.customers,

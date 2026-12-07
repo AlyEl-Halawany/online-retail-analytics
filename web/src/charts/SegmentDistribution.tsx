@@ -70,18 +70,20 @@ export function SegmentDistribution({
             >
               <span className={styles.segmentName}>
                 <span className={styles.segmentLabel}>{segment.name}</span>
-                <span className={styles.segmentRule}>
-                  {segment.ruleIndex === null ? 'rule not published' : `rule ${segment.ruleIndex}`}
-                  {small && (
-                    <span className={styles.flag} title="Too few customers to trust the averages">
-                      {' '}
-                      · small n
-                    </span>
-                  )}
-                  {segment.confidence === 'catch-all' && (
-                    <span className={styles.flag}> · catch-all</span>
-                  )}
-                </span>
+                {(segment.ruleIndex !== null || small || segment.confidence === 'catch-all') && (
+                  <span className={styles.segmentRule}>
+                    {segment.ruleIndex !== null && `rule ${segment.ruleIndex}`}
+                    {small && (
+                      <span className={styles.flag} title="Too few customers to trust the averages">
+                        {' '}
+                        · small n
+                      </span>
+                    )}
+                    {segment.confidence === 'catch-all' && (
+                      <span className={styles.flag}> · catch-all</span>
+                    )}
+                  </span>
+                )}
               </span>
 
               <span className={styles.barStack}>

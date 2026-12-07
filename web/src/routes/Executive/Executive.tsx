@@ -4,7 +4,7 @@ import { RouteFrame, RouteError, RouteLoading } from '@/components/RouteFrame/Ro
 import { KeyValue, Note, Rule, Section, Signal } from '@/components/Primitives/Primitives';
 import { Table, type Column } from '@/components/Table/Table';
 import { RevenueChart } from '@/charts/RevenueChart';
-import type { BudgetLine } from '@/api/contract';
+import type { BudgetLine, ForecastCandidate, ForecastPoint } from '@/api/contract';
 import { count, money, numberOrUnknown } from '@/design/format';
 import styles from '../routes.module.css';
 
@@ -83,6 +83,54 @@ export function ExecutiveRoute() {
       label: 'Most sensitive to',
       wrap: true,
       render: (line) => <span className={styles.muted}>{line.sensitivity}</span>,
+    },
+  ];
+
+  const pointColumns: Column<ForecastPoint>[] = [
+    { key: 'month', label: 'Month', render: (p) => forecastMonth(p.targetMonth) },
+    { key: 'point', label: 'Projection', numeric: true, render: (p) => money(p.point) },
+    {
+      key: 'band',
+      label: '80% band',
+      numeric: true,
+      render: (p) => `${money(p.low80)} to ${money(p.high80)}`,
+    },
+    { key: 'horizon', label: 'Horizon', numeric: true, render: (p) => `h${p.horizon}` },
+  ];
+
+  const candidateColumns: Column<ForecastCandidate>[] = [
+    {
+      key: 'model',
+      label: 'Candidate',
+      width: 'minmax(0, 1fr)',
+      render: (c) => (
+        <span className={styles.stackTight}>
+          <span>{c.model.replace(/_/g, ' ')}</span>
+          <span className={styles.rowMeta}>{c.specification}</span>
+          <span className={styles.rowMeta}>{c.verdict}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'mae',
+      label: 'MAE',
+      numeric: true,
+      width: '110px',
+      render: (c) =>
+        c.mae === null ? (
+          <span title="Scored on one origin, not the rolling-origin backtest, so it has no MAE in that table">
+            not comparable
+          </span>
+        ) : (
+          money(c.mae)
+        ),
+    },
+    {
+      key: 'mape',
+      label: 'MAPE',
+      numeric: true,
+      width: '90px',
+      render: (c) => (c.mape === null ? 'n/a' : `${c.mape.toFixed(1)}%`),
     },
   ];
 
@@ -173,35 +221,82 @@ export function ExecutiveRoute() {
 
           <Section
             label="THE PROJECTION"
-            title={brief.data.forecast.label ? `Forecast: ${brief.data.forecast.label}` : 'Forecast'}
+            title={
+              brief.data.forecast.published?.available
+                ? `Next three months, ${brief.data.forecast.published.model.replace(/_/g, ' ')}`
+                : 'Forecast'
+            }
             testId="projection"
           >
-            {brief.data.forecast.available ? (
-              <div className={styles.stackTight}>
+            {brief.data.forecast.published?.available ? (
+              <div className={styles.stackTight} data-testid="projection-published">
                 <span className="pbi-kpi-value">
                   {numberOrUnknown(brief.data.forecast.value, money)}
                 </span>
                 <span className="pbi-kpi-hint">
-                  range {numberOrUnknown(brief.data.forecast.low, money)} to{' '}
-                  {numberOrUnknown(brief.data.forecast.high, money)} across{' '}
-                  {numberOrUnknown(brief.data.forecast.runsConsidered, count)} runs
+                  {forecastMonth(brief.data.forecast.published.points[0]?.targetMonth ?? '')} · 80%
+                  empirical band {numberOrUnknown(brief.data.forecast.low, money)} to{' '}
+                  {numberOrUnknown(brief.data.forecast.high, money)}
                 </span>
-                {brief.data.forecast.method && (
-                  <p className={styles.proseSm}>{brief.data.forecast.method}</p>
-                )}
-                {brief.data.forecast.caveat && (
-                  <Note title="What this projection is not" tone="warn">
-                    {brief.data.forecast.caveat}
-                  </Note>
-                )}
+                <p className={styles.proseSm} data-testid="forecast-meta">
+                  {brief.data.forecast.published.model} {brief.data.forecast.published.modelVersion}{' '}
+                  · trained on {count(brief.data.forecast.published.trainingWindow.completeMonths)}{' '}
+                  complete months (
+                  {brief.data.forecast.published.trainingWindow.start.slice(0, 7)} to{' '}
+                  {brief.data.forecast.published.trainingWindow.end.slice(0, 7)}) ·{' '}
+                  {numberOrUnknown(brief.data.forecast.published.backtest?.origins ?? null, count)} origin-horizon
+                  pairs · MAE {numberOrUnknown(brief.data.forecast.published.backtest?.mae ?? null, money)} · MAPE{' '}
+                  {brief.data.forecast.published.backtest
+                    ? `${brief.data.forecast.published.backtest.mape.toFixed(1)}%`
+                    : 'not published'}
+                </p>
+                <p className={styles.proseSm}>{brief.data.forecast.published.intervalMethod}</p>
               </div>
             ) : (
               <Note title="No projection" tone="warn">
                 {brief.data.forecast.caveat ??
-                  'The service did not project from this many runs, and it says so rather than printing a number.'}
+                  'The service published no forecast for this date, and it says so rather than printing a number.'}
               </Note>
             )}
           </Section>
+
+          {brief.data.forecast.published?.available && (
+            <>
+              <Table
+                columns={pointColumns}
+                rows={brief.data.forecast.published.points}
+                getRowId={(p) => `h${p.horizon}`}
+                rowTestId={(p) => `forecast-row-h${p.horizon}`}
+                caption="Point projection and 80% empirical band, by horizon"
+                ariaLabel="Forecast points"
+                testId="forecast-table"
+              />
+
+              <Note title="What this projection is not" tone="warn" testId="forecast-caveat">
+                {brief.data.forecast.published.caveat}
+              </Note>
+
+              <Section
+                label="THE CANDIDATES"
+                title="The model that won, and the ones that lost"
+                testId="forecast-candidates"
+              >
+                <p className={styles.proseSm}>
+                  {brief.data.forecast.published.backtest?.method ??
+                    'The backtest method is not published.'}
+                </p>
+                <Table
+                  columns={candidateColumns}
+                  rows={brief.data.forecast.published.rejected}
+                  getRowId={(c) => c.model}
+                  rowTestId={(c) => `candidate-row-${c.model}`}
+                  caption="Rejected forecast candidates with their own backtest errors"
+                  ariaLabel="Forecast candidates"
+                  testId="candidate-table"
+                />
+              </Section>
+            </>
+          )}
 
           <Table
             columns={columns}
@@ -279,4 +374,12 @@ export function ExecutiveRoute() {
       )}
     </RouteFrame>
   );
+}
+
+/** Month label for a forecast row, from the month key the read model publishes. */
+function forecastMonth(month: string): string {
+  const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const [year, index] = month.split('-');
+  if (!year || !index) return month;
+  return `${NAMES[Number(index) - 1] ?? ''} ${year}`;
 }

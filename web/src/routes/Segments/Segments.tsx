@@ -64,14 +64,7 @@ export function SegmentsRoute() {
       label: 'Segment',
       sortKey: 'name',
       width: 'minmax(0, 1.5fr)',
-      render: (s) => (
-        <span className={styles.stackTight}>
-          <span>{s.name}</span>
-          <span className={styles.rowMeta}>
-            {s.ruleIndex === null ? 'rule not published' : `rule ${s.ruleIndex} of 10`}
-          </span>
-        </span>
-      ),
+      render: (s) => <span>{s.name}</span>,
     },
     {
       key: 'customers',
@@ -113,9 +106,9 @@ export function SegmentsRoute() {
       title="Segment explorer"
       description={
         <>
-          Ten ordered rules assign every customer a label, and the rules are shown rather than
-          implied. Values are intervals because a point estimate for a customer nobody has
-          observed in nine months is a guess wearing a suit.
+          Ten rules assign every customer exactly one label. The read model publishes the
+          definition's version and its rules hash, not the rule text, so the definition is named
+          once under the table instead of being asserted here.
         </>
       }
       meta={
@@ -158,7 +151,7 @@ export function SegmentsRoute() {
               <span className="pbi-kpi-value">{count(segments.data.totalCustomers)}</span>
               <span className="pbi-kpi-hint">
                 {segments.data.unassigned === null
-                  ? 'catch-all not reported'
+                  ? `labelled by ${segments.data.basis.modelVersion ?? 'an unpublished model'}`
                   : `${count(segments.data.unassigned)} in the catch-all`}
               </span>
             </div>
@@ -248,6 +241,21 @@ export function SegmentsRoute() {
             }
             testId="segment-table"
           />
+
+          <Note title="Where the labels come from">
+            The service publishes the segment definition, not the rule text: these labels come
+            from {segments.data.basis.segmentVersion ?? 'a definition it does not name'}, rules
+            hash{' '}
+            <span className={styles.numeric}>
+              {segments.data.basis.rulesHash
+                ? `${segments.data.basis.rulesHash.slice(0, 8)}...${segments.data.basis.rulesHash.slice(-8)}`
+                : 'not published'}
+            </span>
+            , scored by {segments.data.basis.modelVersion ?? 'an unpublished model'} on feature
+            set {segments.data.basis.featureSetVersion ?? 'not published'}. The hash is what makes
+            the labels reproducible; the rule behind them is not in the read model, so it is not
+            shown per row.
+          </Note>
 
           <div className={styles.split}>
             <SegmentDistribution

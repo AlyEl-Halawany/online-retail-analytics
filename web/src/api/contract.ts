@@ -51,6 +51,10 @@ export interface ScoreBasis {
   featureSetVersion: string | null;
   /** Scoring run identifier, so a number can be traced to a job_run row. */
   runId: string | null;
+  /** Hash of the segment rules that produced the labels, null when not published. */
+  rulesHash: string | null;
+  /** Version of the segment definition, such as `rfm:fs1`, null when not published. */
+  segmentVersion: string | null;
   /** True when `asOf` is past the freshness service level. */
   stale: boolean;
   /** Non-null when scores are rule-based because the model is stale or withheld. */
@@ -215,6 +219,49 @@ export interface RevenuePoint {
   kind: 'actual' | 'scenario';
 }
 
+/* ---------------------------------------------------------------- forecast ---- */
+
+export interface ForecastPoint {
+  horizon: number;
+  targetMonth: Month;
+  point: number;
+  low80: number;
+  high80: number;
+}
+
+export interface ForecastCandidate {
+  model: string;
+  specification: string;
+  /** How the candidate was scored. Not the same method for every candidate, so it is per row. */
+  design: string;
+  verdict: string;
+  /** Mean absolute error over the candidate's own scoring design, null when it reports none. */
+  mae: number | null;
+  /** Mean absolute percentage error, as a percentage. */
+  mape: number | null;
+  /** Origin-horizon pairs scored, null when the candidate was not scored on a rolling backtest. */
+  origins: number | null;
+}
+
+export interface ForecastReadModel {
+  available: boolean;
+  reason: string | null;
+  asOf: IsoDate;
+  model: string;
+  modelVersion: string;
+  featureSetVersion: string;
+  trainingWindow: { start: IsoDate; end: IsoDate; completeMonths: number };
+  /** What the band is, in the service's own words. Never described as a confidence interval. */
+  intervalMethod: string;
+  backtest: { method: string; origins: number; mae: number; mape: number; bias: number } | null;
+  points: ForecastPoint[];
+  /** The candidates that lost the backtest, with their own numbers. */
+  rejected: ForecastCandidate[];
+  caveat: string;
+  runId: string;
+  computedAt: Iso;
+}
+
 export interface RetiredForecast {
   label: string;
   /** Kept so the reason it was retired is visible on the same screen as its successor. */
@@ -235,6 +282,10 @@ export interface RevenueResponse {
    * The service's own projection, when it sends one. Kept separate from the points because a
    * projection is not a point in the series and must not be drawn as one.
    */
+  /** The published projection months, when the service serves a forecast. */
+  projectionPoints: { month: Month; point: number; low: number; high: number }[] | null;
+  /** What the band is, in the service's own words. */
+  bandLabel: string | null;
   projection: {
     label: string | null;
     point: number | null;
@@ -281,6 +332,12 @@ export interface CustomerRow {
   firstOrderAt: IsoDate;
   /** Direction of the last three months against the previous three, null when not published. */
   trend: 'rising' | 'flat' | 'falling' | null;
+  /**
+   * Net revenue in the last 90 days divided by the 90 days before it, straight from the
+   * read model's `trend_ratio`. Null when the customer has no prior 90-day window, so there
+   * is nothing to divide by.
+   */
+  trendRatio: number | null;
   flags: CustomerFlag[];
 }
 
@@ -598,6 +655,8 @@ export interface ExecutiveBrief {
   revenue: { net: number | null; customers: number | null; avgRevenuePerCustomer: number | null };
   /** The projection, with its label and the reason it may be null. */
   forecast: {
+    /** The published forecast read model, null when the service serves none. */
+    published: ForecastReadModel | null;
     label: string | null;
     method: string | null;
     value: number | null;

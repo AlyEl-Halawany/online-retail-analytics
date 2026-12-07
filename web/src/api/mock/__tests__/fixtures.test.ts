@@ -125,25 +125,47 @@ describe('cohorts', () => {
 });
 
 describe('revenue', () => {
-  it('draws no band, because no model published one', async () => {
-    const { points, bandSource, backtest, retired, projection } = await api.getRevenue();
-    expect(points).toHaveLength(REAL.months);
-    for (const point of points) {
-      expect(point.lower).toBeNull();
-      expect(point.upper).toBeNull();
-      expect(point.estimate).toBeNull();
-      expect(point.actual).not.toBeNull();
-    }
-    expect(bandSource).toBeNull();
-    expect(backtest).toBeNull();
+  it('draws the published projection and its empirical 80% band', async () => {
+    const { points, bandSource, bandLabel, backtest, retired, projection, projectionPoints } =
+      await api.getRevenue();
+
+    // Twenty-five observed months plus the two months the projection reaches past them.
+    expect(points).toHaveLength(REAL.months + 2);
+    expect(projectionPoints).toHaveLength(3);
+
+    const byMonth = new Map(points.map((p) => [p.month, p]));
+    const december = byMonth.get('2011-12');
+    // The partial December carries its observed value and its projected band at once.
+    expect(december?.actual).not.toBeNull();
+    expect(december?.estimate).toBeCloseTo(758_024.37, 2);
+    expect(december?.lower).toBeCloseTo(639_719.44, 2);
+    expect(december?.upper).toBeCloseTo(826_193.06, 2);
+
+    const january = byMonth.get('2012-01');
+    expect(january?.actual).toBeNull();
+    expect(january?.estimate).toBeCloseTo(578_836.94, 2);
+    expect(january?.lower).toBeCloseTo(454_152.21, 2);
+    expect(january?.upper).toBeCloseTo(651_694.52, 2);
+
+    const february = byMonth.get('2012-02');
+    expect(february?.estimate).toBeCloseTo(499_447.9, 2);
+    expect(february?.lower).toBeCloseTo(370_252.13, 2);
+    expect(february?.upper).toBeCloseTo(580_436.64, 2);
+
+    // The band is the winner's own backtest error, not a confidence interval.
+    expect(bandSource).toMatch(/empirical 80% band/i);
+    expect(bandLabel).toMatch(/80% empirical band/i);
+    expect(backtest?.mape).toBeCloseTo(10.06, 2);
+    expect(backtest?.months).toBe(24);
     expect(retired).toBeNull();
-    expect(projection).toBeNull();
+    expect(projection?.caveat).toMatch(/do not support a model that claims to know the next December/i);
   });
 
-  it('ends on the partial month and flags it', async () => {
+  it('keeps the partial month partial and does not scale it', async () => {
     const { points } = await api.getRevenue();
-    expect(points[points.length - 1]?.partial).toBe(true);
-    expect(points.filter((p) => p.partial)).toHaveLength(1);
+    const partial = points.filter((p) => p.partial);
+    expect(partial).toHaveLength(1);
+    expect(partial[0]?.month).toBe('2011-12');
     const total = points.reduce((sum, p) => sum + (p.actual ?? 0), 0);
     expect(Math.round(total * 100) / 100).toBe(REAL.netRevenue);
   });

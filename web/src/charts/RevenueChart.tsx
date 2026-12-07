@@ -11,7 +11,7 @@ import styles from './Charts.module.css';
  * Revenue over time, with an uncertainty band.
  *
  * The band is only drawn where it exists. It is absent on the actual series, because
- * realised revenue has no interval, and present on the three scenario months, because
+ * realised revenue has no interval, and present on the three projected months, because
  * those are estimates. Drawing a band across the whole series would imply the history
  * was uncertain too; drawing none would imply the forecast was a fact.
  *
@@ -46,7 +46,7 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
   const actualPoints = points.filter((p) => p.actual !== null);
   const scenarioPoints = points.filter((p) => p.estimate !== null);
   // The final month is only partly observed, so it is drawn apart from the solid series
-  // and the scenario is bridged from the last complete month rather than from a number
+  // and the projection is bridged from the last complete month rather than from a number
   // that covers a fraction of its days.
   const completePoints = actualPoints.filter((p) => !p.partial);
   const partialPoint = actualPoints.find((p) => p.partial) ?? null;
@@ -100,7 +100,7 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
       <div className={styles.figureHead}>
         <figcaption className={styles.figureCaption}>
           {hasScenario
-            ? 'Revenue by month, realised and three months of scenario'
+            ? 'Revenue by month, realised and three months of projection'
             : 'Revenue by month, realised only'}
         </figcaption>
         {hasRetired && (
@@ -122,7 +122,7 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
           width={width}
           height={height}
           role="img"
-          aria-label="Revenue by month from the start of the window to three months of scenario. A table of the same values follows."
+          aria-label="Revenue by month from the start of the window to three months of projection. A table of the same values follows."
         >
           <g transform={`translate(${margin.left},${margin.top})`}>
             {ticks.map((tick) => (
@@ -329,7 +329,7 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
           {hovered.actual !== null && <span>realised {money(hovered.actual)}</span>}
           {hovered.estimate !== null && (
             <span>
-              scenario {money(hovered.estimate)} · band {money(hovered.lower ?? 0)} to{' '}
+              projection {money(hovered.estimate)} · 80% band {money(hovered.lower ?? 0)} to{' '}
               {money(hovered.upper ?? 0)}
             </span>
           )}
@@ -356,7 +356,7 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
                 strokeDasharray="4 3"
               />
             </svg>
-            Scenario
+            Projection
           </span>
         )}
         {hasBand && (
@@ -364,7 +364,7 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
             <svg width="22" height="10" aria-hidden="true">
               <rect x="0" y="1" width="22" height="8" fill={tokens['chart-band']} stroke={tokens['chart-band-edge']} strokeDasharray="2 3" />
             </svg>
-            10th-90th percentile, backtest residuals
+            {data.bandLabel ?? '80% empirical band'}
           </span>
         )}
         {showRetired && hasRetired && (

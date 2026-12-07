@@ -52,6 +52,8 @@ const BASIS: ScoreBasis = {
   modelVersion: RUNS.scoring_runs[0]?.model_version ?? '',
   featureSetVersion: RUNS.scoring_runs[0]?.feature_set_version ?? '',
   runId: RUNS.scoring_runs[0]?.run_id ?? '',
+  rulesHash: RUNS.segment_definitions[0]?.rules_hash ?? null,
+  segmentVersion: RUNS.segment_definitions[0]?.segment_version ?? null,
   stale: false,
   fallback: null,
 };
@@ -124,6 +126,7 @@ function toRow(customer: FixtureCustomer): CustomerRow {
     lastOrderAt: customer.lastOrderAt,
     firstOrderAt: customer.firstOrderAt,
     trend: customer.trend,
+    trendRatio: customer.trendRatio,
     flags: customer.flags,
   };
 }
