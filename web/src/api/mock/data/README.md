@@ -98,3 +98,15 @@ who bought only non-merchandise and so have no row here).
 state database and was left out because of its size. `audience`, `audience_member`,
 `watchlist`, `campaign_simulation` and `audit_event` are empty: no user has acted on this
 warehouse yet.
+
+## Attribution
+
+The transactions behind these read models are the **Online Retail II** dataset from the UCI
+Machine Learning Repository (dataset 502), by Daqing Chen, licensed
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), DOI
+[10.24432/C5CG6D](https://doi.org/10.24432/C5CG6D):
+<https://archive.ics.uci.edu/dataset/502/online+retail+ii>
+
+Everything in this folder is derived from it: cleaned, typed, deduplicated and aggregated into
+the segment, cohort, revenue, retention and value read models the demo serves. Those changes are
+this project's, not the authors', and the authors do not endorse this use.

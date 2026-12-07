@@ -789,6 +789,7 @@ export class HttpApi implements RetailApi {
     const report: FreshnessReport | null = freshest
       ? {
           asOf: freshest.as_of ?? '',
+          mode: 'live' as const,
           hoursOld: freshest.age_hours ?? 0,
           slaHours: freshest.sla_hours ?? 0,
           state: freshest.status === 'fresh' ? 'fresh' : 'stale',

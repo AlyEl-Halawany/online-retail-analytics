@@ -134,6 +134,18 @@ describe('health screen', () => {
     expect(within(corrections).getAllByRole('row').length).toBeGreaterThanOrEqual(3);
     expect(screen.getByTestId('trust-statement')).toBeInTheDocument();
     expect(screen.getByTestId('runs-table')).toBeInTheDocument();
+
+    // A snapshot reports the date it was taken, not an age that grows with the calendar, and
+    // a signal it does not compute is absent rather than zero.
+    expect(screen.getByTestId('freshness-snapshot').textContent ?? '').toMatch(/fixed snapshot/i);
+    expect(screen.getByTestId('drift-not-published').textContent ?? '').toMatch(/absent, not zero/i);
+
+    // The dataset credit is on the screen, with the DOI and the licence.
+    const credit = screen.getByTestId('data-credit').textContent ?? '';
+    expect(credit).toMatch(/Online Retail II/);
+    expect(credit).toMatch(/Daqing Chen/);
+    expect(credit).toMatch(/10\.24432\/C5CG6D/);
+    expect(credit).toMatch(/CC BY 4\.0/);
   });
 });
 
