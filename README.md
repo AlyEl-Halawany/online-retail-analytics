@@ -82,7 +82,7 @@ python scripts/load.py --source data/raw/online_retail_II.xlsx
 
 # 2. populate the read models and create the first account
 python scripts/bootstrap.py                 # --as-of defaults to the latest fact date
-                                            # --skip-forecast skips the SARIMAX fit
+                                            # --skip-forecast skips fitting and publishing the forecast
 
 # 3. check it: 20 checks, including the two-paths comparison below
 python scripts/check.py
@@ -279,7 +279,7 @@ invoices treated as independent visits, and repeat frequency correlated with ord
 at 0.19. It is published as an artifact only.
 
 **The forecast is short and wide.** It is fitted on 24 complete months, the winner is a
-seasonal naive with drift rather than anything structural, and the 80% band runs about
+seasonal naive rather than anything structural, and the 80% band runs about
 +/-12% at one month and +/-21% at three. Backtest MAE 69,594.86, the same as its own
 reference. It has no exogenous inputs: no price, no marketing, no competitor.
 
