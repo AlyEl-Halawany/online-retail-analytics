@@ -19,7 +19,6 @@ const FLAGS: { id: CustomerFlag; label: string }[] = [
 ];
 
 const SORTS: { id: NonNullable<CustomerQuery['sort']>; label: string }[] = [
-  { id: 'value90', label: '90-day value' },
   { id: 'monetary', label: 'lifetime revenue' },
   { id: 'recency', label: 'recency' },
   { id: 'frequency', label: 'orders' },
@@ -45,7 +44,7 @@ export function CustomerListRoute() {
       minMonetary: params.get('min') ? Number(params.get('min')) : undefined,
       maxRecencyDays: params.get('recency') ? Number(params.get('recency')) : undefined,
       flags: params.getAll('flag') as CustomerFlag[],
-      sort: (params.get('sort') as CustomerQuery['sort']) ?? 'value90',
+      sort: (params.get('sort') as CustomerQuery['sort']) ?? 'monetary',
       direction: (params.get('dir') as 'asc' | 'desc') ?? 'desc',
       cursor: params.get('cursor') ?? undefined,
       limit: 25,
@@ -55,6 +54,16 @@ export function CustomerListRoute() {
 
   const customers = useAsync(() => api.listCustomers(query), [params.toString()]);
   const segments = useAsync(() => api.getSegments(), []);
+
+  // The value band and the survival probability are only worth a column when a model has
+  // published them for at least one row. Until then the column is absent and the sort is not
+  // offered, because a table whose default sort is an empty field reads as broken rather than
+  // as honest. The day the payload carries them, both appear with no further change here.
+  const rows = customers.data?.rows ?? [];
+  const hasValue90 = rows.some((row) => row.value90 !== null);
+  const sorts = hasValue90
+    ? [{ id: 'value90' as const, label: '90-day value' }, ...SORTS]
+    : SORTS;
 
   const update = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
@@ -82,22 +91,25 @@ export function CustomerListRoute() {
       label: 'Customer',
       sortKey: 'name',
       width: 'minmax(0, 1.6fr)',
-      render: (row) => (
-        <span className={styles.stackTight}>
-          <span>{row.displayName}</span>
-          <span className={styles.rowMeta}>
-            {row.sourceKeys.join(' · ')}
-            {row.identityStatus === 'linked' && (
-              <>
-                {' '}
-                <Flag title="Two source keys look like the same person. Not merged.">
-                  duplicate?
-                </Flag>
-              </>
-            )}
+      render: (row) =>
+        row.sourceKeys.length > 1 ? (
+          <span className={styles.stackTight}>
+            <span>{row.displayName}</span>
+            <span className={styles.rowMeta}>
+              {row.sourceKeys.join(' · ')}
+              {row.identityStatus === 'linked' && (
+                <>
+                  {' '}
+                  <Flag title="Two source keys look like the same person. Not merged.">
+                    duplicate?
+                  </Flag>
+                </>
+              )}
+            </span>
           </span>
-        </span>
-      ),
+        ) : (
+          <span>{row.displayName}</span>
+        ),
     },
     { key: 'segment', label: 'Segment', render: (row) => row.segmentName },
     { key: 'country', label: 'Country', render: (row) => row.country },
@@ -122,32 +134,48 @@ export function CustomerListRoute() {
       sortKey: 'monetary',
       render: (row) => money(row.monetary),
     },
+    ...(hasValue90
+      ? ([
+          {
+            key: 'value90',
+            label: '90-day value',
+            numeric: true,
+            sortKey: 'value90',
+            render: (row) =>
+              row.value90 === null ? (
+                <span title="No model published a value band for this customer">unknown</span>
+              ) : (
+                <span
+                  title={`p10 ${money(row.value90.p10)} · p50 ${money(row.value90.p50)} · p90 ${money(row.value90.p90)}`}
+                >
+                  {money(row.value90.p50)}
+                </span>
+              ),
+          },
+        ] satisfies Column<CustomerRow>[])
+      : []),
     {
-      key: 'value90',
-      label: '90-day value',
+      key: 'trendRatio',
+      label: 'Last 90d / prior 90d',
       numeric: true,
-      sortKey: 'value90',
       render: (row) =>
-        row.value90 === null ? (
-          <span title="No model published a value band for this customer">unknown</span>
+        row.trendRatio === null ? (
+          <span title="trend_ratio is null: this customer has no prior 90-day window to divide by">
+            one window only
+          </span>
         ) : (
           <span
-            title={`p10 ${money(row.value90.p10)} · p50 ${money(row.value90.p50)} · p90 ${money(row.value90.p90)}`}
+            className={
+              row.trendRatio > 1.05
+                ? styles.deltaUp
+                : row.trendRatio < 0.95
+                  ? styles.deltaDown
+                  : styles.deltaFlat
+            }
+            title={`Net revenue in the last 90 days divided by the 90 days before it (read model field trend_ratio): ${row.trendRatio.toFixed(2)}`}
           >
-            {money(row.value90.p50)}
+            {row.trendRatio.toFixed(2)}x
           </span>
-        ),
-    },
-    {
-      key: 'trend',
-      label: 'Trend',
-      render: (row) =>
-        row.trend === 'rising' ? (
-          <span className={styles.deltaUp}>rising</span>
-        ) : row.trend === 'falling' ? (
-          <span className={styles.deltaDown}>falling</span>
-        ) : (
-          <span className={styles.deltaFlat}>flat</span>
         ),
     },
   ];
@@ -260,11 +288,11 @@ export function CustomerListRoute() {
                 value={`${query.sort}:${query.direction}`}
                 onChange={(e) => {
                   const [sort, dir] = e.target.value.split(':');
-                  update({ sort: sort ?? 'value90', dir: dir ?? 'desc' });
+                  update({ sort: sort ?? 'monetary', dir: dir ?? 'desc' });
                 }}
                 data-testid="customer-sort"
               >
-                {SORTS.map((s) => (
+                {sorts.map((s) => (
                   <option key={s.id} value={`${s.id}:desc`}>
                     {s.label} ↓
                   </option>

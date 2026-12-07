@@ -31,6 +31,16 @@ describe('segments screen', () => {
     expect(screen.getByTestId('censoring-note').textContent?.length ?? 0).toBeGreaterThan(40);
   });
 
+  it('states the missing rule once, and names the definition the labels came from', async () => {
+    mount('/segments');
+    await screen.findByTestId('segment-table', {}, { timeout: 8000 });
+    // The read model publishes a rules hash, not rule text. Repeating "rule not published"
+    // on all ten rows is noise, so it is said once and the hash takes the space.
+    expect(screen.queryAllByText(/rule not published/i).length).toBe(0);
+    expect(document.body.textContent ?? '').toMatch(/rules hash/i);
+    expect(document.body.textContent ?? '').toMatch(/a20a20b1/);
+  });
+
   it('gives an analyst a different set of destinations than an executive', async () => {
     mount('/segments');
     await screen.findByTestId('segment-table', {}, { timeout: 8000 });
@@ -60,6 +70,20 @@ describe('customer screen', () => {
     // second identity to merge rather than staging a merge case the data does not contain.
     expect(note.textContent).toMatch(/one source key/i);
     expect(screen.getByTestId('identity-section')).toBeInTheDocument();
+  });
+});
+
+describe('customer book columns', () => {
+  it('sorts by revenue by default and offers no column the read model cannot fill', async () => {
+    mount('/customers');
+    const table = await screen.findByTestId('customer-table', {}, { timeout: 8000 });
+    // No 90-day value band exists per customer, so the column is gone rather than ten
+    // rows of "unknown", and the default sort is a field that is actually there.
+    expect(within(table).queryByText(/90-day value/i)).toBeNull();
+    expect(screen.getByTestId('customer-sort')).toHaveValue('monetary:desc');
+    expect(within(table).getByText(/Last 90d \/ prior 90d/i)).toBeInTheDocument();
+    const firstRow = within(table).getAllByTestId(/customer-row-/)[0];
+    expect(firstRow?.textContent ?? '').toMatch(/\d+\.\d{2}x|one window only/);
   });
 });
 

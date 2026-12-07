@@ -1,5 +1,6 @@
 import type { RevenuePoint, RevenueResponse, ScoreBasis } from '../contract';
 import { REVENUE, money } from './dataset';
+import { buildForecast } from './forecast';
 
 /**
  * The monthly series, out of the facts.
@@ -20,6 +21,7 @@ export function monthLabel(month: string): string {
 }
 
 export function buildRevenue(basis: ScoreBasis): RevenueResponse {
+  const forecast = buildForecast();
   const points: RevenuePoint[] = REVENUE.months.map((month) => ({
     month: month.month,
     label: monthLabel(month.month),
@@ -31,13 +33,66 @@ export function buildRevenue(basis: ScoreBasis): RevenueResponse {
     kind: 'actual' as const,
   }));
 
+  // The projection is drawn past the last observed month. Its first horizon lands on the
+  // partial December, so that month carries both its observed value and its projected band.
+  // Nothing is scaled: the partial month stays partial and says so.
+  if (forecast.available) {
+    for (const p of forecast.points) {
+      const existing = points.find((row) => row.month === p.targetMonth);
+      if (existing) {
+        existing.estimate = p.point;
+        existing.lower = p.low80;
+        existing.upper = p.high80;
+      } else {
+        points.push({
+          month: p.targetMonth,
+          label: monthLabel(p.targetMonth),
+          actual: null,
+          estimate: p.point,
+          lower: p.low80,
+          upper: p.high80,
+          partial: false,
+          kind: 'scenario' as const,
+        });
+      }
+    }
+  }
+
+  const first = forecast.points[0] ?? null;
+  const bandLabel = "80% empirical band, from the winner's own backtest errors";
+
   return {
     basis,
     points,
-    bandSource: null,
-    backtest: null,
+    bandSource: forecast.available ? forecast.intervalMethod : null,
+    bandLabel: forecast.available ? bandLabel : null,
+    backtest:
+      forecast.available && forecast.backtest
+        ? {
+            method: forecast.backtest.method,
+            mape: forecast.backtest.mape,
+            months: forecast.trainingWindow.completeMonths,
+          }
+        : null,
     retired: null,
-    projection: null,
+    projectionPoints: forecast.available
+      ? forecast.points.map((p) => ({
+          month: p.targetMonth,
+          point: p.point,
+          low: p.low80,
+          high: p.high80,
+        }))
+      : null,
+    projection: forecast.available
+      ? {
+          label: `${forecast.model} ${forecast.modelVersion}`,
+          point: first?.point ?? null,
+          low: first?.low80 ?? null,
+          high: first?.high80 ?? null,
+          method: forecast.intervalMethod,
+          caveat: forecast.caveat,
+        }
+      : null,
   };
 }
 

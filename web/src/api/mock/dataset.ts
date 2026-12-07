@@ -12,6 +12,7 @@
  * a plausible zero that reaches a chart.
  */
 import cohortsFile from './data/cohorts.json';
+import forecastFile from './data/forecast.json';
 import customersFile from './data/customers.json';
 import healthFile from './data/health.json';
 import manifestFile from './data/manifest.json';
@@ -293,3 +294,39 @@ export function segmentLabel(id: string): string {
 export const WINDOW_START = REVENUE.months[0]?.month ?? '';
 export const WINDOW_END = REVENUE.months[REVENUE.months.length - 1]?.month ?? '';
 export const AS_OF = CUSTOMERS.as_of;
+
+/* ---------------------------------------------------------------- forecast ---- */
+
+/**
+ * The published forecast, one artifact per as-of date, read back through the API's own
+ * repository. It carries the model that won a rolling-origin backtest, the losing
+ * candidates with their own numbers, and the caveat in the service's words.
+ */
+export interface ForecastFile {
+  available: boolean;
+  kind: string;
+  as_of: string;
+  target_month: string;
+  model: string;
+  model_version: string;
+  feature_set_version: string;
+  training_window: { start: string; end: string; complete_months: number };
+  interval_method: string;
+  backtest: { method: string; origins: number; mae: string; mape: number; bias: string } | null;
+  points: { horizon: number; target_month: string; point: string; low_80: string; high_80: string }[];
+  rejected: {
+    model: string;
+    specification: string;
+    design: string;
+    verdict: string;
+    mae?: number;
+    mape?: number;
+    origins?: number;
+    by_horizon?: Record<string, { mae: number; mape: number; bias?: number; origins?: number }>;
+  }[];
+  caveat: string;
+  run_id: string;
+  computed_at: string;
+}
+
+export const FORECAST = forecastFile as unknown as ForecastFile;

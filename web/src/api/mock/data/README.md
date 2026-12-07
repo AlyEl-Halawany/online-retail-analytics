@@ -36,10 +36,9 @@ the last month covers 9 of 31 days; the counts are raw, not scaled to a full mon
 
 **`revenue.json`** (25 months). Per month: `sales` (every sale line, all line types),
 `product_sales`, `returns_product` (negative), `net` (product lines with returns netted),
-`non_product_sales`, `customers`, `invoices`, `facts`, `partial`. `totals` is the whole window: sales 17,374,804.27 (every sale line, including
-non-product lines), product sales 17,068,567.97, returns on product -709,953.43, net
-16,358,614.54. Net is product sales plus returns; the 306,236.30 difference between sales
-and product sales is non-product lines: postage, fees and manual adjustments.
+`non_product_sales`, `customers`, `invoices`, `facts`, `partial`. `totals` is the whole
+window: sales 17,374,804.27, product sales 17,068,567.97, returns -709,953.43, net
+16,358,614.54.
 
 **`health.json`**. `load_batch` (batch id, source sha256, rows read, facts written, business
 range), `job_runs`, `feature_runs` (mode, customers, duration), `freshness` (one row per
