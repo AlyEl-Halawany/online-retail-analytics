@@ -53,18 +53,74 @@ interface signs in as. Without them the interface serves the mock and every scre
 With them, a screen whose endpoints the service does not answer says so instead of falling
 back to fixtures. `scripts/dev_server.py` prints the accounts it seeded, one per role.
 
-**Both halves against the full extract**: load the 1,067,371 raw rows into Postgres and
-run the service and the interface as they run in production:
+**The whole product against the full extract**, in one command per stage:
 
 ```bash
-docker compose up
+mkdir -p data/raw && unzip online+retail+ii.zip -d data/raw
+docker compose up --build
 ```
+
+That starts Postgres, lands the 1,067,371 raw rows, builds the read models, runs the
+check suite, and only then starts the API on `:8000`, the worker, and the interface on
+`:5173`. The loader exits non-zero if a check fails, so nothing is served from a load that
+did not reconcile. The first account is `analyst@example.com` /
+`correct-horse-battery` unless `APP_BOOTSTRAP_EMAIL` and `APP_BOOTSTRAP_PASSWORD` say
+otherwise. `docker compose down -v` starts again from nothing.
+
+**Without Docker**, the same order, one process per step, on DuckDB and then on Postgres:
+
+```bash
+pip install -r requirements-platform.txt -r requirements-api.txt
+
+# 1. land the extract: facts, and nothing else
+python scripts/load.py --source data/raw/online_retail_II.xlsx
+
+# 2. populate the read models and create the first account
+python scripts/bootstrap.py                 # --as-of defaults to the latest fact date
+                                            # --skip-forecast skips the SARIMAX fit
+
+# 3. check it: 20 checks, including the two-paths comparison below
+python scripts/check.py
+
+# 4. serve it
+uvicorn api.app.main:create_app --factory --port 8000     # API
+python -m worker                                          # only when DATABASE_URL is Postgres
+cd web && VITE_API_BASE=http://localhost:8000 \
+  VITE_API_EMAIL=analyst@example.com \
+  VITE_API_PASSWORD=correct-horse-battery npm run dev
+```
+
+Step 2 is the step that did not exist. A load writes facts and stops, so before
+`scripts/bootstrap.py` a freshly loaded database served empty segments, empty cohorts and
+no customer profiles until someone knew the job kinds and posted them by hand. The script
+enqueues `rescore` and then `cohort` through the same job ledger the API uses, waits for
+each in this process, fits and publishes the forecast, creates the first account, and
+prints what is in every read model. Its exit status is the product's: 0 only when the read
+models are populated.
 
 **Static build** for GitHub Pages, served from `/online-retail-analytics/`:
 
 ```bash
 cd web && npm run build:pages     # writes dist/, including the 404.html fallback
 ```
+
+### Two paths, one set of numbers
+
+Segments and cohorts are computed twice: once by the foundation (`cip`) for the read
+models the product serves, and once by `services/rfm` and `services/cohort` for the
+artifacts the analysis quotes. `cip/quality/parity.py` compares them on the same `as_of`
+and runs inside `scripts/check.py`, so it is not optional.
+
+On the 2011-12-09 snapshot the cohort matrix agrees exactly: same 5,852 customers, all 325
+cells identical. Segments differ by 16 customers of 5,853 (0.27%) because the two
+implementations cut quintiles differently, ranking against interpolating. That difference
+is pinned in the check, printed with its numbers on every run, and it fails if it grows.
+
+The product keeps the foundation's assignment. Every read model, every historical
+`segment_membership` row and every pinned audience is built from it under
+`segment_version = rfm:fs1`, so switching would relabel those 16 customers without
+changing the version. The service artifact remains the analysis path, and the check is
+what stops the two from drifting apart silently.
 
 ---
 
