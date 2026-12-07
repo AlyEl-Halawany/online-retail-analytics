@@ -49,11 +49,11 @@
     "file": "docs/screenshots/watchlist-dark-1440.png"
   },
   {
-    "name": "budget",
+    "name": "executive",
     "theme": "dark",
     "size": "1440",
     "path": "/executive",
-    "file": "docs/screenshots/budget-dark-1440.png"
+    "file": "docs/screenshots/executive-dark-1440.png"
   },
   {
     "name": "health",
@@ -119,11 +119,11 @@
     "file": "docs/screenshots/watchlist-dark-420.png"
   },
   {
-    "name": "budget",
+    "name": "executive",
     "theme": "dark",
     "size": "420",
     "path": "/executive",
-    "file": "docs/screenshots/budget-dark-420.png"
+    "file": "docs/screenshots/executive-dark-420.png"
   },
   {
     "name": "health",
@@ -189,11 +189,11 @@
     "file": "docs/screenshots/watchlist-light-1440.png"
   },
   {
-    "name": "budget",
+    "name": "executive",
     "theme": "light",
     "size": "1440",
     "path": "/executive",
-    "file": "docs/screenshots/budget-light-1440.png"
+    "file": "docs/screenshots/executive-light-1440.png"
   },
   {
     "name": "health",
@@ -259,11 +259,11 @@
     "file": "docs/screenshots/watchlist-light-420.png"
   },
   {
-    "name": "budget",
+    "name": "executive",
     "theme": "light",
     "size": "420",
     "path": "/executive",
-    "file": "docs/screenshots/budget-light-420.png"
+    "file": "docs/screenshots/executive-light-420.png"
   },
   {
     "name": "health",

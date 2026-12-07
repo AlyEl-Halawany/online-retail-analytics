@@ -159,8 +159,8 @@ dashboard that read them are no longer in the working tree; they are kept, uncha
 on the same repository. Everything below is what that work established, now served by the
 service and the interface in this tree.
 
-The original analysis reproduces from the tag, which carries its own requirements file
-and the notebooks and dashboard the commands below run:
+The original analysis reproduces from the tag, which carries its own requirements file,
+its notebooks and its dashboard. These commands put its environment in place:
 
 ```bash
 git clone https://github.com/AlyEl-Halawany/online-retail-analytics.git
