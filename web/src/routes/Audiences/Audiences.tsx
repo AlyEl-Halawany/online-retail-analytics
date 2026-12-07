@@ -356,32 +356,32 @@ export function AudienceDetailRoute() {
             </Note>
           )}
 
-          <div className={styles.figures}>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Size at pin</span>
-              <span className={styles.figureValue}>{count(audience.data.size)}</span>
-              <span className={styles.figureHint}>{date(audience.data.pinnedAsOf)}</span>
+          <div className="pbi-kpi-row">
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Size at pin</span>
+              <span className="pbi-kpi-value">{count(audience.data.size)}</span>
+              <span className="pbi-kpi-hint">{date(audience.data.pinnedAsOf)}</span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Size if evaluated today</span>
-              <span className={styles.figureValue}>{numberOrUnknown(audience.data.liveSize, count)}</span>
-              <span className={styles.figureHint}>
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Size if evaluated today</span>
+              <span className="pbi-kpi-value">{numberOrUnknown(audience.data.liveSize, count)}</span>
+              <span className="pbi-kpi-hint">
                 {audience.data.liveSize === null
                   ? audience.data.drift?.note ?? 'not evaluated since the anchor'
                   : `${signed(audience.data.liveSize - audience.data.size)} customers`}
               </span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Revenue in scope</span>
-              <span className={styles.figureValue}>{numberOrUnknown(audience.data.revenue, money)}</span>
-              <span className={styles.figureHint}>lifetime, not 90-day</span>
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Revenue in scope</span>
+              <span className="pbi-kpi-value">{numberOrUnknown(audience.data.revenue, money)}</span>
+              <span className="pbi-kpi-hint">lifetime, not 90-day</span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Last evaluated</span>
-              <span className={styles.figureValue} data-size="sm">
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Last evaluated</span>
+              <span className="pbi-kpi-value" data-size="sm">
                 {audience.data.lastEvaluatedAt ? dateTime(audience.data.lastEvaluatedAt) : 'not evaluated'}
               </span>
-              <span className={styles.figureHint}>{audience.data.runs.length} runs retained</span>
+              <span className="pbi-kpi-hint">{audience.data.runs.length} runs retained</span>
             </div>
           </div>
 

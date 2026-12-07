@@ -83,9 +83,19 @@ describe('token layers', () => {
       '--s-row-h',
       '--s-row-h-tight',
       '--s-lift',
+      '--s-pane-w',
+      '--s-chrome-h',
+      '--s-tabs-h',
     ]);
+    // Elevation is the one value that is neither: a visual container sits one hair above
+    // the canvas with a shadow, and a shadow is a list of offsets and a colour.
+    const elevations = new Set(['--s-visual-shadow']);
     for (const [theme, scope] of Object.entries(themes)) {
       for (const name of scope.keys()) {
+        if (elevations.has(name)) {
+          expect(resolve(name, scope), `${theme} ${name}`).toMatch(/px/);
+          continue;
+        }
         if (dimensions.has(name)) {
           expect(resolve(name, scope), `${theme} ${name}`).toMatch(/px|rem|%|ch/);
           continue;

@@ -306,29 +306,29 @@ export function SimulateRoute() {
                   argued with rather than taken on trust.
                 </Note>
 
-                <div className={styles.figures}>
-                  <div className={styles.figureItem}>
-                    <span className={styles.figureLabel}>Audience</span>
-                    <span className={styles.figureValue}>{count(live.audience.size)}</span>
-                    <span className={styles.figureHint}>customers at the anchor</span>
+                <div className="pbi-kpi-row">
+                  <div className="pbi-kpi">
+                    <span className="pbi-kpi-label">Audience</span>
+                    <span className="pbi-kpi-value">{count(live.audience.size)}</span>
+                    <span className="pbi-kpi-hint">customers at the anchor</span>
                   </div>
-                  <div className={styles.figureItem}>
-                    <span className={styles.figureLabel}>Expected incremental</span>
-                    <span className={styles.figureValue}>
+                  <div className="pbi-kpi">
+                    <span className="pbi-kpi-label">Expected incremental</span>
+                    <span className="pbi-kpi-value">
                       {numberOrUnknown(live.pointEstimate, money)}
                     </span>
-                    <span className={styles.figureHint}>
+                    <span className="pbi-kpi-hint">
                       {live.incremental
                         ? `range ${numberOrUnknown(live.incremental.low, money)} - ${numberOrUnknown(live.incremental.high, money)}`
                         : 'no range published'}
                     </span>
                   </div>
-                  <div className={styles.figureItem}>
-                    <span className={styles.figureLabel}>Status</span>
-                    <span className={styles.figureValue} data-size="sm">
+                  <div className="pbi-kpi">
+                    <span className="pbi-kpi-label">Status</span>
+                    <span className="pbi-kpi-value" data-size="sm">
                       {live.status}
                     </span>
-                    <span className={styles.figureHint}>
+                    <span className="pbi-kpi-hint">
                       {live.status === 'refused' ? 'the service declined to put a number on it' : 'a number was returned'}
                     </span>
                   </div>
@@ -361,7 +361,7 @@ export function SimulateRoute() {
                       />
                       {Object.keys(live.model.upliftTable).length > 0 && (
                         <div className={styles.stackTight}>
-                          <span className={styles.figureLabel}>Uplift by channel</span>
+                          <span className="pbi-kpi-label">Uplift by channel</span>
                           {Object.entries(live.model.upliftTable).map(([name, value]) => (
                             <span key={name} className={styles.numeric}>
                               {name} {percent(value)}
@@ -384,32 +384,32 @@ export function SimulateRoute() {
                   number. The range is the honest part; the midpoint is arithmetic.
                 </Note>
 
-                <div className={styles.figures}>
-                  <div className={styles.figureItem}>
-                    <span className={styles.figureLabel}>Contacts</span>
-                    <span className={styles.figureValue}>{count(rich.contacts)}</span>
-                    <span className={styles.figureHint}>
+                <div className="pbi-kpi-row">
+                  <div className="pbi-kpi">
+                    <span className="pbi-kpi-label">Contacts</span>
+                    <span className="pbi-kpi-value">{count(rich.contacts)}</span>
+                    <span className="pbi-kpi-hint">
                       of {count(rich.audience.size)} at {percent(assumptions.reachRate)} reach
                     </span>
                   </div>
-                  <div className={styles.figureItem}>
-                    <span className={styles.figureLabel}>Incremental revenue</span>
-                    <span className={styles.figureValue}>
+                  <div className="pbi-kpi">
+                    <span className="pbi-kpi-label">Incremental revenue</span>
+                    <span className="pbi-kpi-value">
                       {money(rich.incremental.low)} – {money(rich.incremental.high)}
                     </span>
-                    <span className={styles.figureHint}>the decision number</span>
+                    <span className="pbi-kpi-hint">the decision number</span>
                   </div>
-                  <div className={styles.figureItem}>
-                    <span className={styles.figureLabel}>Cost</span>
-                    <span className={styles.figureValue}>{money(rich.cost)}</span>
-                    <span className={styles.figureHint}>
+                  <div className="pbi-kpi">
+                    <span className="pbi-kpi-label">Cost</span>
+                    <span className="pbi-kpi-value">{money(rich.cost)}</span>
+                    <span className="pbi-kpi-hint">
                       return {money(rich.returnOnCost.low)} – {money(rich.returnOnCost.high)}
                     </span>
                   </div>
-                  <div className={styles.figureItem}>
-                    <span className={styles.figureLabel}>Baseline, no contact</span>
-                    <span className={styles.figureValue}>{money(rich.baselineRevenue)}</span>
-                    <span className={styles.figureHint}>what they would spend anyway</span>
+                  <div className="pbi-kpi">
+                    <span className="pbi-kpi-label">Baseline, no contact</span>
+                    <span className="pbi-kpi-value">{money(rich.baselineRevenue)}</span>
+                    <span className="pbi-kpi-hint">what they would spend anyway</span>
                   </div>
                 </div>
 

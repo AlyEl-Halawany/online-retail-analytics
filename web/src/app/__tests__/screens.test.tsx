@@ -34,11 +34,14 @@ describe('segments screen', () => {
   it('gives an analyst a different set of destinations than an executive', async () => {
     mount('/segments');
     await screen.findByTestId('segment-table', {}, { timeout: 8000 });
-    expect(screen.getByTestId('nav-segments')).toBeInTheDocument();
-    expect(screen.getByTestId('nav-health')).toBeInTheDocument();
-    // An analyst has no budget surface and no simulation surface.
-    expect(screen.queryByTestId('nav-budget')).toBeNull();
-    expect(screen.queryByTestId('nav-simulation')).toBeNull();
+    // The page tabs are the navigation. An analyst gets their four pages and nothing
+    // else: no budget page, no simulation page, and no second list of links to compare
+    // against the tabs.
+    expect(screen.getByTestId('page-tab-segments')).toBeInTheDocument();
+    expect(screen.getByTestId('page-tab-health')).toBeInTheDocument();
+    expect(screen.queryByTestId('page-tab-executive')).toBeNull();
+    expect(screen.queryByTestId('page-tab-simulate')).toBeNull();
+    expect(screen.queryByTestId('field-pane')).toBeInTheDocument();
   });
 });
 

@@ -216,37 +216,37 @@ export function SegmentsRoute() {
             </Note>
           )}
 
-          <div className={styles.figures}>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Customers</span>
-              <span className={styles.figureValue}>{count(segments.data.totalCustomers)}</span>
-              <span className={styles.figureHint}>
+          <div className="pbi-kpi-row">
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Customers</span>
+              <span className="pbi-kpi-value">{count(segments.data.totalCustomers)}</span>
+              <span className="pbi-kpi-hint">
                 {segments.data.unassigned === null
                   ? 'catch-all not reported'
                   : `${count(segments.data.unassigned)} in the catch-all`}
               </span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Revenue, whole window</span>
-              <span className={styles.figureValue}>{money(segments.data.totalRevenue)}</span>
-              <span className={styles.figureHint}>GBP, cleaned, unattributed held apart</span>
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Revenue, whole window</span>
+              <span className="pbi-kpi-value">{money(segments.data.totalRevenue)}</span>
+              <span className="pbi-kpi-hint">GBP, cleaned, unattributed held apart</span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Largest by revenue</span>
-              <span className={styles.figureValue} data-size="sm">
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Largest by revenue</span>
+              <span className="pbi-kpi-value" data-size="sm">
                 {[...rows].sort((a, b) => b.revenue - a.revenue)[0]?.name ?? '—'}
               </span>
-              <span className={styles.figureHint}>
+              <span className="pbi-kpi-hint">
                 {percent([...rows].sort((a, b) => b.revenue - a.revenue)[0]?.revenueShare ?? 0)} of
                 revenue
               </span>
             </div>
-            <div className={styles.figureItem}>
-              <span className={styles.figureLabel}>Smallest by customers</span>
-              <span className={styles.figureValue} data-size="sm">
+            <div className="pbi-kpi">
+              <span className="pbi-kpi-label">Smallest by customers</span>
+              <span className="pbi-kpi-value" data-size="sm">
                 {[...rows].sort((a, b) => a.customers - b.customers)[0]?.name ?? '—'}
               </span>
-              <span className={styles.figureHint}>
+              <span className="pbi-kpi-hint">
                 {count([...rows].sort((a, b) => a.customers - b.customers)[0]?.customers ?? 0)}{' '}
                 customers
               </span>

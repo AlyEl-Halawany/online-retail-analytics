@@ -7,7 +7,8 @@ import { SessionProvider } from '@/app/session';
 import { homeFor } from '@/app/nav';
 import { ThemeProvider } from '@/app/theme';
 import { CommandBar } from '@/components/CommandBar/CommandBar';
-import { Rail } from '@/components/Rail/Rail';
+import { FieldPane } from '@/components/FieldPane/FieldPane';
+import { PageTabs } from '@/components/PageTabs/PageTabs';
 import { RouteError, RouteLoading } from '@/components/RouteFrame/RouteFrame';
 import { Note } from '@/components/Primitives/Primitives';
 import { SurfaceGate } from '@/components/SurfaceGate/SurfaceGate';
@@ -141,7 +142,7 @@ export function App() {
               user={bootstrap.data.user.name}
             />
             <div className={styles.body}>
-              <Rail role={activeRole} />
+              <FieldPane role={activeRole} />
               <main id="main" className={styles.main} tabIndex={-1}>
                 <Boundary>
                   <Suspense fallback={<Loading role={activeRole} />}>
@@ -243,6 +244,7 @@ export function App() {
                 </Boundary>
               </main>
             </div>
+            <PageTabs role={activeRole} />
           </SessionProvider>
         )}
       </div>

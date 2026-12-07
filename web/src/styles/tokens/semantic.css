@@ -36,11 +36,11 @@
   --s-rule-faint: var(--p-neutral-150);
 
   /* ---- Accent and focus -------------------------------------------------- */
-  --s-accent: var(--p-pine-700);
-  --s-accent-soft: #dfe9e5;
+  --s-accent: #0b5fbf;
+  --s-accent-soft: #e4effc;
   --s-accent-ink: var(--p-neutral-0);
-  --s-focus: var(--p-pine-700);
-  --s-selection: #d3e2dc;
+  --s-focus: #0b5fbf;
+  --s-selection: #d8e8fa;
 
   /* ---- Signals. Each has a text colour, a fill and a wash. ---------------- */
   --s-good: var(--p-good-700);
@@ -89,6 +89,9 @@
 
   /* ---- Layout ------------------------------------------------------------ */
   --s-rail-w: 178px;
+  --s-pane-w: 212px;
+  --s-chrome-h: 56px;
+  --s-tabs-h: 34px;
   --s-bar-h: 46px;
   --s-row-h: 30px;
   --s-row-h-tight: 26px;
@@ -96,6 +99,35 @@
   --s-content-max: 1560px;
   --s-lift: 0 1px 0 rgba(0, 0, 0, 0.04);
   --s-overlay: rgba(26, 25, 23, 0.32);
+
+  /* ---- Report surface (Power BI language) -------------------------------- */
+  /* A report canvas holds discrete visual containers, each with its own title bar. */
+  --s-canvas: #eef0f4;
+  --s-visual: #ffffff;
+  --s-visual-head: #ffffff;
+  --s-visual-border: #e1e4ea;
+  --s-visual-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --s-pane: #ffffff;
+  --s-pane-head: #f7f8fa;
+  --s-grid: #e9ecf1;
+  --s-axis: #8a94a6;
+  --s-tab-strip: #e4e7ec;
+  --s-tab-active: #ffffff;
+  --s-tab-active-ink: #118dff;
+  --s-selected: #e8f1fd;
+  --s-selected-ink: #0b5cab;
+  --s-slicer: #f3f5f8;
+
+  /* Category palette. One hue per category, the same order everywhere, so a reader who
+     learns that champions are blue reads every visual on every page the same way. */
+  --s-cat-1: #118dff;
+  --s-cat-2: #12239e;
+  --s-cat-3: #e66c37;
+  --s-cat-4: #6b007b;
+  --s-cat-5: #e044a7;
+  --s-cat-6: #744ec2;
+  --s-cat-7: #d9b300;
+  --s-cat-8: #d64550;
 }
 
 [data-theme='dark'] {
@@ -124,11 +156,11 @@
   --s-rule-faint: #212930;
 
   /* ---- Accent and focus -------------------------------------------------- */
-  --s-accent: var(--p-pine-300);
-  --s-accent-soft: #1a312d;
+  --s-accent: #6fb4ff;
+  --s-accent-soft: #16304f;
   --s-accent-ink: var(--p-slate-950);
-  --s-focus: var(--p-pine-300);
-  --s-selection: #24443d;
+  --s-focus: #6fb4ff;
+  --s-selection: #1b3350;
 
   /* ---- Signals ----------------------------------------------------------- */
   --s-good: var(--p-good-300);
@@ -177,6 +209,9 @@
 
   /* ---- Layout ------------------------------------------------------------ */
   --s-rail-w: 178px;
+  --s-pane-w: 212px;
+  --s-chrome-h: 56px;
+  --s-tabs-h: 34px;
   --s-bar-h: 46px;
   --s-row-h: 30px;
   --s-row-h-tight: 26px;
@@ -184,4 +219,33 @@
   --s-content-max: 1560px;
   --s-lift: 0 1px 0 rgba(0, 0, 0, 0.5);
   --s-overlay: rgba(0, 0, 0, 0.6);
+
+  /* ---- Report surface (Power BI language) -------------------------------- */
+  /* A report canvas holds discrete visual containers, each with its own title bar. */
+  --s-canvas: #16181d;
+  --s-visual: #1f2229;
+  --s-visual-head: #23262e;
+  --s-visual-border: #2e323b;
+  --s-visual-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --s-pane: #1b1e24;
+  --s-pane-head: #22252c;
+  --s-grid: #2b2f38;
+  --s-axis: #78828f;
+  --s-tab-strip: #1b1e24;
+  --s-tab-active: #1f2229;
+  --s-tab-active-ink: #4fa8ff;
+  --s-selected: #1b3350;
+  --s-selected-ink: #cfe4ff;
+  --s-slicer: #22252c;
+
+  /* Category palette. One hue per category, the same order everywhere, so a reader who
+     learns that champions are blue reads every visual on every page the same way. */
+  --s-cat-1: #118dff;
+  --s-cat-2: #12239e;
+  --s-cat-3: #e66c37;
+  --s-cat-4: #6b007b;
+  --s-cat-5: #e044a7;
+  --s-cat-6: #744ec2;
+  --s-cat-7: #d9b300;
+  --s-cat-8: #d64550;
 }

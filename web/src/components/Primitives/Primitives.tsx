@@ -11,9 +11,11 @@ export function Rule({ strong = false, className }: { strong?: boolean; classNam
 }
 
 /**
- * A section is a label, a hairline and content. It is the only container in the
- * product: no cards, no boxes, no elevation. The hairline does the work a border would
- * do, at a tenth of the visual weight, which is what lets a dense screen stay calm.
+ * A visual is one bordered container with its own title bar: the unit a report page is
+ * built from. Everything a screen says sits inside one of these, aligned to the page
+ * grid, with the field list and the page tabs outside the canvas. The container is
+ * deliberately plain. It carries no colour of its own, so every colour on the page
+ * belongs to data or to signal.
  */
 export function Section({
   label,
@@ -31,18 +33,28 @@ export function Section({
   testId?: string;
 }) {
   return (
-    <section className={styles.section} id={id} data-testid={testId} aria-label={label ?? undefined}>
-      {(label || title || meta) && (
-        <header className={styles.sectionHead}>
-          <div className={styles.sectionTitles}>
-            {label && <span className="label">{label}</span>}
-            {title && <h2 className={styles.sectionTitle}>{title}</h2>}
+    <section className={styles.visual} id={id} data-testid={testId} aria-label={label ?? undefined}>
+      {(label || title) && (
+        <header className={styles.visualHead}>
+          <div className={styles.visualTitles}>
+            {label && <span className={styles.visualLabel}>{label}</span>}
+            {title && <h2 className={styles.visualTitle}>{title}</h2>}
           </div>
-          {meta && <div className={styles.sectionMeta}>{meta}</div>}
+          <div className={styles.visualActions} aria-hidden="true">
+            <span className={styles.visualAction} title="Focus mode">
+              {'\u26f6'}
+            </span>
+            <span className={styles.visualAction} title="Filters for this visual">
+              {'\u2b07'}
+            </span>
+            <span className={styles.visualAction} title="More options">
+              {'\u22ef'}
+            </span>
+          </div>
         </header>
       )}
-      <Rule />
-      <div className={styles.sectionBody}>{children}</div>
+      <div className={styles.visualBody}>{children}</div>
+      {meta && <footer className={styles.visualMeta}>{meta}</footer>}
     </section>
   );
 }

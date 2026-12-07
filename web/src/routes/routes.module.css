@@ -68,10 +68,11 @@
   font-family: var(--p-font-mono);
   font-size: var(--p-text-3xs);
   letter-spacing: var(--p-track-normal);
-  padding: 2px var(--p-space-3);
-  border: var(--p-rule-hair) solid var(--s-rule);
-  color: var(--s-ink-tertiary);
-  background: transparent;
+  padding: 3px var(--p-space-3);
+  border: var(--p-rule-hair) solid var(--s-visual-border);
+  border-radius: 2px;
+  color: var(--s-ink-secondary);
+  background: var(--s-visual);
   white-space: nowrap;
 }
 
@@ -81,14 +82,16 @@
 }
 
 .chip[data-active='true'] {
-  color: var(--s-ink-inverse);
-  background: var(--s-ink);
-  border-color: var(--s-ink);
+  color: var(--s-accent);
+  background: var(--s-accent-soft);
+  border-color: var(--s-accent);
+  font-weight: 500;
 }
 
 .chip[data-tone='bad'][data-active='true'] {
-  background: var(--s-bad);
+  background: var(--s-bad-soft);
   border-color: var(--s-bad);
+  color: var(--s-bad);
 }
 
 /* ------------------------------------------------------------------ fields -- */
@@ -172,9 +175,9 @@
 }
 
 .button[data-variant='primary'] {
-  background: var(--s-ink);
-  color: var(--s-ink-inverse);
-  border-color: var(--s-ink);
+  background: var(--s-accent);
+  color: var(--s-accent-ink);
+  border-color: var(--s-accent);
 }
 
 .button[data-variant='primary']:hover {
