@@ -28,7 +28,7 @@ import {
 import type { RetailApi } from '../client';
 import { buildAudiences, makeAudience } from './audiences';
 import { buildCohorts } from './cohorts';
-import { AS_OF, CUSTOMERS, HEALTH, REVENUE, RUNS, money } from './dataset';
+import { AS_OF, CLV_MODEL, CUSTOMERS, HEALTH, REVENUE, RUNS, clvFor, money } from './dataset';
 import { buildCustomers, buildTransactions, type FixtureCustomer } from './customers';
 import { buildAdmin, buildAlerts, buildExecutive, buildHealth, buildSearchIndex, buildWatchRules } from './ops';
 import { daysBetween } from './period';
@@ -127,12 +127,13 @@ function toRow(customer: FixtureCustomer): CustomerRow {
     firstOrderAt: customer.firstOrderAt,
     trend: customer.trend,
     trendRatio: customer.trendRatio,
+    expected90dValue: clvFor(customer.id).expected,
     flags: customer.flags,
   };
 }
 
 function sortRows(rows: CustomerRow[], query: CustomerQuery): CustomerRow[] {
-  const sort = query.sort ?? 'value90';
+  const sort = query.sort ?? 'monetary';
   const dir = query.direction === 'asc' ? 1 : -1;
   return rows.slice().sort((a, b) => {
     switch (sort) {
@@ -146,7 +147,7 @@ function sortRows(rows: CustomerRow[], query: CustomerQuery): CustomerRow[] {
         return a.displayName.localeCompare(b.displayName) * dir;
       case 'value90':
       default:
-        return ((a.value90?.p50 ?? 0) - (b.value90?.p50 ?? 0)) * dir;
+        return ((a.expected90dValue ?? 0) - (b.expected90dValue ?? 0)) * dir;
     }
   });
 }
@@ -352,7 +353,8 @@ export function createMockApi(): RetailApi {
           r: customer.r,
           f: customer.f,
           m: customer.m,
-          pAlive: customer.pAlive,
+          pAlive: clvFor(customer.id).pAlive,
+          expected90dValue: clvFor(customer.id).expected,
           value90: customer.value90,
         },
         segment: {
@@ -362,6 +364,11 @@ export function createMockApi(): RetailApi {
           previous,
         },
         segmentHistory,
+        valueModel: {
+          model: CLV_MODEL.model,
+          modelVersion: CLV_MODEL.model_version,
+          caveat: CLV_MODEL.caveat,
+        },
         transactions,
         transactionTotal: transactions.length,
         recommendedAction: recommend(customer, segment?.rule ?? ''),
@@ -478,7 +485,7 @@ function recommend(customer: FixtureCustomer, rule: string): RecommendedAction {
   if (value === null || customer.pAlive === null) {
     return {
       headline: 'No recommendation model in this service',
-      rationale: `This account is in ${customer.segmentName} with ${customer.frequency} orders and ${customer.recencyDays} days since the last one. What to do about it is a judgement call: the service publishes no expected value and no survival probability, so it does not dress one up.`,
+      rationale: `This account is in ${customer.segmentName} with ${customer.frequency} orders and ${customer.recencyDays} days since the last one. What to do about it is a judgement call: the service publishes an expected 90-day value and a survival probability, which rank customers, and no lift model, so it does not dress a recommendation up.`,
       because: [
         'A recommendation without a model behind it is an opinion with a confidence label.',
         rule ? `Segment rule: ${rule}.` : 'The service publishes a rules hash, not rule text.',

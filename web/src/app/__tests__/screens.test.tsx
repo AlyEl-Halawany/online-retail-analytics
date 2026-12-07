@@ -74,12 +74,12 @@ describe('customer screen', () => {
 });
 
 describe('customer book columns', () => {
-  it('sorts by revenue by default and offers no column the read model cannot fill', async () => {
+  it('sorts by revenue by default and shows the served 90-day value', async () => {
     mount('/customers');
     const table = await screen.findByTestId('customer-table', {}, { timeout: 8000 });
-    // No 90-day value band exists per customer, so the column is gone rather than ten
-    // rows of "unknown", and the default sort is a field that is actually there.
-    expect(within(table).queryByText(/90-day value/i)).toBeNull();
+    // The value model is served, so the column is there with a number in it, and the default
+    // sort is still revenue: the value is a column, not the thing the book is ordered by.
+    expect(within(table).getByText(/90-day value/i)).toBeInTheDocument();
     expect(screen.getByTestId('customer-sort')).toHaveValue('monetary:desc');
     expect(within(table).getByText(/Last 90d \/ prior 90d/i)).toBeInTheDocument();
     const firstRow = within(table).getAllByTestId(/customer-row-/)[0];
@@ -100,6 +100,30 @@ describe('simulation screen', () => {
     expect(within(panel).getByText(/Incremental, low to high/i)).toBeInTheDocument();
     expect(screen.getByTestId('not-a-promise')).toBeInTheDocument();
     expect(screen.getByTestId('caveats').children.length).toBeGreaterThan(1);
+  });
+});
+
+describe('executive screen', () => {
+  it('shows two real numbers and one named assumption, and says there is no budget', async () => {
+    mount('/executive');
+    const projection = await screen.findByTestId('projection', {}, { timeout: 8000 });
+    expect(within(projection).getByText(/758,024/)).toBeInTheDocument();
+
+    // The at-risk segment's own net revenue, not a computed risk figure.
+    expect(screen.getByText(/At Risk segment, net revenue/i)).toBeInTheDocument();
+    expect(screen.getByText(/518,701/)).toBeInTheDocument();
+
+    // The planning projection: the range is the honest part, and it is named as an assumption.
+    expect(screen.getByText(/4,150/)).toBeInTheDocument();
+    expect(screen.getByText(/41,496/)).toBeInTheDocument();
+    expect(screen.getByTestId('simulation-warning').textContent ?? '').toMatch(
+      /planning projection from a named assumption table/i,
+    );
+
+    // No budget is set and nothing proposes spend, so those tiles are gone and the page says so.
+    expect(screen.queryByText(/Budget under discussion/i)).toBeNull();
+    expect(screen.queryByText(/Proposed spend/i)).toBeNull();
+    expect(screen.getByTestId('no-budget').textContent ?? '').toMatch(/no budget is set/i);
   });
 });
 

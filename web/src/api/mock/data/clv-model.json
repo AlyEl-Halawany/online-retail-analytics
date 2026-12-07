@@ -1,0 +1,77 @@
+{
+  "available": true,
+  "kind": "temporal_holdout_bgnbd_gamma_gamma",
+  "as_of": "2011-12-09",
+  "model": "bgnbd_gamma_gamma",
+  "model_version": "clv-bgnbd-gg-v1",
+  "feature_set_version": "fs1",
+  "training_window": {
+    "features_at": "2011-12-09",
+    "horizon_days": 90,
+    "customers_scored": 5852,
+    "customers_excluded_no_tenure": 24
+  },
+  "holdout": {
+    "window": "(2011-09-10, 2011-12-09]",
+    "customers": 5256,
+    "method": "temporal holdout: features at as_of minus the horizon, outcomes in the window after it, so nothing in the features can see the outcome"
+  },
+  "backtest": {
+    "mae": "383.1500",
+    "rmse": "2021.0100",
+    "spearman": 0.566345,
+    "top_decile_capture": 0.600173,
+    "bias_share": -0.359389,
+    "baseline_model": "trailing_90d",
+    "baseline_mae": "410.6400"
+  },
+  "candidates": {
+    "bgnbd_gamma_gamma": {
+      "actual_total": 2747326.52,
+      "bias_share": -0.359389,
+      "bias_total": -987359.25,
+      "customers": 5256,
+      "mae": 383.15,
+      "predicted_total": 1759967.27,
+      "rmse": 2021.01,
+      "spearman": 0.566345,
+      "top_decile_capture": 0.600173
+    },
+    "seasonal_naive": {
+      "actual_total": 2747326.52,
+      "bias_share": 0.121093,
+      "bias_total": 332682.01,
+      "customers": 5256,
+      "mae": 458.91,
+      "predicted_total": 3080008.53,
+      "rmse": 1635.61,
+      "spearman": 0.408267,
+      "top_decile_capture": 0.566727
+    },
+    "trailing_90d": {
+      "actual_total": 2747326.52,
+      "bias_share": -0.33853,
+      "bias_total": -930053.16,
+      "customers": 5256,
+      "mae": 410.64,
+      "predicted_total": 1817273.36,
+      "rmse": 2160.65,
+      "spearman": 0.476339,
+      "top_decile_capture": 0.563287
+    },
+    "zero": {
+      "actual_total": 2747326.52,
+      "bias_share": -1.0,
+      "bias_total": -2747326.52,
+      "customers": 5256,
+      "mae": 522.7,
+      "predicted_total": 0.0,
+      "rmse": 3215.08,
+      "spearman": null,
+      "top_decile_capture": 0.118112
+    }
+  },
+  "caveat": "Ranks customers well and under-states level: on the 90-day holdout the model has the lowest MAE of the candidates and the highest rank correlation, and it predicts about two thirds of what the population actually spends, because the holdout is a Q4 window and the model has no seasonal term. Use it to order customers, not to size a budget.",
+  "run_id": "clv-ea13ea3982874cd3",
+  "computed_at": "2026-12-07T06:47:41.083381+02:00"
+}
