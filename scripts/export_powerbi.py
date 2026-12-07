@@ -1,0 +1,224 @@
+"""Export the read models as a star schema for Power BI.
+
+One fact table and five dimensions, written as UTF-8 CSVs into ``exports/powerbi``. The grain
+of the fact table is one row per customer per scoring run. Nothing is aggregated on the way
+out: a report that sums a pre-aggregated table is a report nobody can audit, and the segment
+totals in the interface are sums of exactly these rows.
+
+The source is the same file-backed DuckDB the development server builds from the fixtures, so
+the numbers here are the numbers the screens show. To regenerate:
+
+    python scripts/dev_server.py --root . --port 8099   # seeds data/warehouse/state.duckdb
+    python scripts/export_powerbi.py
+
+In a deployment this reads the warehouse the worker writes; only the SQL would change.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+import duckdb  # noqa: E402
+
+
+def write_csv(path: Path, header: list[str], rows: list[tuple]) -> int:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(header)
+        writer.writerows(rows)
+    return len(rows)
+
+
+def segment_key(segment: str) -> str:
+    return (segment or "").strip().lower().replace(" ", "_")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", default=str(ROOT / "data" / "warehouse" / "state.duckdb"))
+    parser.add_argument("--out", default=str(ROOT / "exports" / "powerbi"))
+    args = parser.parse_args(argv)
+    database = duckdb.connect(args.db, read_only=True)
+    out = Path(args.out)
+
+    profiles = database.execute(
+        "select customer_id, as_of, country, first_order_date, last_order_date, recency_days,"
+        " frequency_orders, monetary_net, units, distinct_products, active_months,"
+        " avg_order_value, return_rate, feature_set_version, run_id"
+        " from customer_profile order by as_of, customer_id"
+    ).fetchall()
+    scores = database.execute(
+        "select customer_id, as_of, metric, value, percentile, unit, model_version, run_id"
+        " from customer_score order by as_of, customer_id, metric"
+    ).fetchall()
+    memberships = database.execute(
+        "select customer_id, segment, segment_version, as_of, is_current, run_id"
+        " from segment_membership order by as_of, customer_id"
+    ).fetchall()
+    definitions = database.execute(
+        "select segment_version, name, rules_hash, as_of from segment_definition"
+    ).fetchall()
+    freshness = database.execute(
+        "select dataset, as_of, refreshed_at, run_id, model_version, feature_set_version,"
+        " sla_hours, row_count from data_freshness order by dataset"
+    ).fetchall()
+
+    # metric name -> column suffix, pivoted so a report author gets one column per score
+    pivoted: dict[tuple[str, date], dict[str, float]] = {}
+    percentiles: dict[tuple[str, date], dict[str, float]] = {}
+    units: dict[str, str] = {}
+    for customer_id, as_of, metric, value, percentile, unit, _model, _run in scores:
+        pivoted.setdefault((customer_id, as_of), {})[metric] = value
+        percentiles.setdefault((customer_id, as_of), {})[metric] = percentile
+        units.setdefault(metric, unit or "")
+
+    segment_by_customer: dict[tuple[str, date], str] = {}
+    for customer_id, segment, _version, as_of, _current, _run in memberships:
+        segment_by_customer[(customer_id, as_of)] = segment
+
+    # ---- dim_customer -------------------------------------------------------
+    customers: dict[str, tuple] = {}
+    for customer_id, as_of, country, first_order, last_order, *_rest in profiles:
+        existing = customers.get(customer_id)
+        if existing is None:
+            customers[customer_id] = (customer_id, country, first_order, last_order)
+        else:
+            customers[customer_id] = (
+                customer_id,
+                existing[1],
+                min(filter(None, [existing[2], first_order])),
+                max(filter(None, [existing[3], last_order])),
+            )
+    n = write_csv(
+        out / "dim_customer.csv",
+        ["customer_key", "country", "first_order_date", "last_order_date"],
+        sorted(customers.values()),
+    )
+    print(f"dim_customer.csv            {n:>6} rows")
+
+    # ---- dim_segment --------------------------------------------------------
+    segment_rows: dict[str, tuple] = {}
+    for _customer_id, segment, version, _as_of, _current, _run in memberships:
+        segment_rows.setdefault(segment, (segment_key(segment), segment, version))
+    for version, name, rules_hash, _as_of in definitions:
+        for segment, (_key, _name, seg_version) in list(segment_rows.items()):
+            if seg_version == version:
+                segment_rows[segment] = (segment_key(segment), segment, f"{version}/{rules_hash}")
+    n = write_csv(
+        out / "dim_segment.csv",
+        ["segment_key", "segment", "segment_version"],
+        sorted(segment_rows.values()),
+    )
+    print(f"dim_segment.csv             {n:>6} rows")
+
+    # ---- dim_scoring_run ----------------------------------------------------
+    runs: dict[str, tuple] = {}
+    for _cid, as_of, _country, _f, _l, *_rest in profiles:
+        run_id = _rest[-1]
+        runs.setdefault(run_id, (run_id, as_of, _rest[-2], len([p for p in profiles if p[-1] == run_id])))
+    run_rows = []
+    for dataset, as_of, refreshed_at, run_id, model_version, feature_set_version, sla_hours, row_count in freshness:
+        runs.setdefault(
+            run_id,
+            (run_id, as_of, feature_set_version, row_count),
+        )
+    for run_id, (rid, as_of, feature_set_version, customers_scored) in runs.items():
+        model_version = next((row[4] for row in freshness if row[3] == run_id), "")
+        run_rows.append((rid, as_of, model_version, feature_set_version, customers_scored))
+    n = write_csv(
+        out / "dim_scoring_run.csv",
+        ["run_key", "as_of", "model_version", "feature_set_version", "customers_scored"],
+        sorted(run_rows),
+    )
+    print(f"dim_scoring_run.csv         {n:>6} rows")
+
+    # ---- dim_metric ---------------------------------------------------------
+    metric_rows = [
+        (metric, units.get(metric, ""), "score" if metric.startswith("rfm") else "measure")
+        for metric in sorted(units)
+    ]
+    n = write_csv(out / "dim_metric.csv", ["metric_key", "metric", "unit", "kind"], metric_rows)
+    print(f"dim_metric.csv              {n:>6} rows")
+
+    # ---- dim_date -----------------------------------------------------------
+    dates: list[date] = []
+    for row in profiles:
+        for value in (row[1], row[3], row[4]):
+            if isinstance(value, date):
+                dates.append(value)
+    start, end = min(dates), max(dates)
+    calendar = []
+    day = start
+    while day <= end:
+        calendar.append(
+            (
+                int(day.strftime("%Y%m%d")),
+                day.isoformat(),
+                day.year,
+                day.month,
+                day.strftime("%B"),
+                f"{day.year}-Q{(day.month - 1) // 3 + 1}",
+                day.strftime("%a"),
+            )
+        )
+        day += timedelta(days=1)
+    n = write_csv(
+        out / "dim_date.csv",
+        ["date_key", "date", "year", "month", "month_name", "quarter", "weekday"],
+        calendar,
+    )
+    print(f"dim_date.csv                {n:>6} rows")
+
+    # ---- fact_customer_score ------------------------------------------------
+    fact = []
+    for row in profiles:
+        (
+            customer_id, as_of, _country, _first, _last, recency, frequency, monetary,
+            units_sold, products, active_months, aov, return_rate, feature_set_version, run_id,
+        ) = row
+        metrics = pivoted.get((customer_id, as_of), {})
+        percentile = percentiles.get((customer_id, as_of), {})
+        fact.append(
+            (
+                customer_id,
+                run_id,
+                segment_key(segment_by_customer.get((customer_id, as_of), "")),
+                int(as_of.strftime("%Y%m%d")),
+                feature_set_version,
+                metrics.get("rfm_score"),
+                percentile.get("monetary_net"),
+                recency,
+                frequency,
+                monetary,
+                units_sold,
+                products,
+                active_months,
+                aov,
+                return_rate,
+            )
+        )
+    n = write_csv(
+        out / "fact_customer_score.csv",
+        [
+            "customer_key", "run_key", "segment_key", "date_key", "feature_set_version",
+            "rfm_score", "monetary_percentile", "recency_days", "frequency_orders", "monetary_net",
+            "units", "distinct_products", "active_months", "avg_order_value", "return_rate",
+        ],
+        fact,
+    )
+    print(f"fact_customer_score.csv     {n:>6} rows")
+
+    database.close()
+    print(f"\nwritten to {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
