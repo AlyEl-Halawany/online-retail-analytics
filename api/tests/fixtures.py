@@ -388,6 +388,53 @@ def seed_read_models(db: Db, *, now: datetime | None = None, stale: bool = False
             "VALUES (?,?,?,?,?,?)",
             [AS_OF, horizon, month, Decimal(point), Decimal(low), Decimal(high)],
         )
+    # The CLV read model: one published run and two scored customers, so the
+    # 360 has a model number for some customers and an explicit unknown for the
+    # rest. Real holdout numbers from the 2011-12-09 artifact.
+    run(
+        db,
+        "INSERT INTO clv_run (as_of, model, model_version, feature_set_version, features_at, "
+        "horizon_days, customers_scored, customers_excluded, holdout_window, holdout_customers, "
+        "backtest_mae, backtest_rmse, backtest_spearman, backtest_capture, backtest_bias_share, "
+        "baseline_model, baseline_mae, evaluation, caveat, run_id, computed_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        [
+            AS_OF,
+            "bgnbd_gamma_gamma",
+            "clv-bgnbd-gg-v1",
+            "fs1",
+            "2011-09-10",
+            90,
+            5256,
+            24,
+            "(2011-09-10, 2011-12-09]",
+            5256,
+            Decimal("383.1500"),
+            Decimal("2021.0100"),
+            Decimal("0.566345"),
+            Decimal("0.600173"),
+            Decimal("-0.359389"),
+            "trailing_90d",
+            Decimal("410.6400"),
+            '{"bgnbd_gamma_gamma": {"mae": 383.15, "spearman": 0.566345}, '
+            '"trailing_90d": {"mae": 410.64, "spearman": 0.476339}, '
+            '"seasonal_naive": {"mae": 458.91, "spearman": 0.408267}, '
+            '"zero": {"mae": 522.7, "spearman": null}}',
+            "Ranks customers well and under-states level: use it to order customers, not to "
+            "size a budget.",
+            "job-seed-clv",
+            refreshed,
+        ],
+    )
+    for index, (value, alive) in enumerate(
+        ((Decimal("1200.5000"), Decimal("0.830000")), (Decimal("300.2500"), Decimal("0.410000")))
+    ):
+        run(
+            db,
+            "INSERT INTO clv_customer (as_of, customer_id, expected_90d_value, p_alive) "
+            "VALUES (?,?,?,?)",
+            [AS_OF, CUSTOMERS[index], value, alive],
+        )
     for dataset, sla in (
         ("customer_profile", 36.0),
         ("customer_score", 36.0),

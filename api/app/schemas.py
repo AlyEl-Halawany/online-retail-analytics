@@ -203,6 +203,9 @@ class Customer360(ApiModel):
     segments: list[SegmentMembership] = Field(default_factory=list)
     transactions: TransactionsBlock
     recommended_next_action: NextAction | None = None
+    #: The published CLV model's read of this customer. A dict because the block
+    #: is the model's, and the tier does not get to invent fields for it.
+    clv: dict[str, Any] | None = None
     linked_totals: LinkedTotals | None = None
     basis: Basis
 
@@ -636,6 +639,8 @@ class ExecutiveOverview(ApiModel):
     #: The most recent campaign simulation, with the assumptions it used and the
     #: flag that says it is an assumption rather than a measured lift.
     simulation: dict[str, Any] = Field(default_factory=dict)
+    #: The CLV model block: specification, holdout error, candidates, caveat.
+    clv: dict[str, Any] = Field(default_factory=dict)
     series: list[dict[str, Any]] = Field(default_factory=list)
     change_since_last_run: dict[str, Any] = Field(default_factory=dict)
     decisions: list[dict[str, Any]] = Field(default_factory=list)

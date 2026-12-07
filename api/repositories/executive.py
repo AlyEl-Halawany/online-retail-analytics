@@ -28,6 +28,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from ..db.store import Db, as_date
+from . import clv as clv_repo
 from . import forecast as forecast_repo
 from . import ops
 from . import segments as segments_repo
@@ -411,6 +412,7 @@ def overview(db: Db, *, now: datetime | None = None) -> dict:
         "concentration": concentration,
         "forecast": forecast,
         "simulation": _simulation(db),
+        "clv": clv_repo.run(db),
         "series": series,
         "change_since_last_run": change,
         "decisions": _decisions(

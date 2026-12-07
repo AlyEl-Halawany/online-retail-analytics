@@ -27,6 +27,7 @@ from auth.roles import Action, Scope, ScopeViolation
 from ..db.store import Db, as_date, as_utc
 from . import Conflict, NotFound
 from .audit import AuditSink
+from . import clv as clv_repo
 from . import ops
 
 IDENTITY_STATUS_SINGLE = "single"
@@ -388,6 +389,7 @@ def read_customer_360(
             ),
         },
         "recommended_next_action": next_action,
+        "clv": clv_repo.customer(db, customer_id),
         "linked_totals": linked_block,
         "basis": basis,
     }
