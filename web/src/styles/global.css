@@ -1,0 +1,191 @@
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/ibm-plex-mono/600.css';
+
+@import './tokens/primitive.css';
+@import './tokens/semantic.css';
+
+/* ---------------------------------------------------------------- reset ---- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--s-ground);
+  color: var(--s-ink);
+  font-family: var(--p-font-sans);
+  font-size: var(--p-text-sm);
+  line-height: var(--p-leading-normal);
+  font-feature-settings: 'kern' 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+figure,
+blockquote,
+dl,
+dd {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+table {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--s-rule-strong);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+::selection {
+  background: var(--s-selection);
+  color: var(--s-ink);
+}
+
+/* ------------------------------------------------------------ typography ---- */
+
+/*
+ * Mono carries every label, number and identifier. These two utilities are the
+ * entire mechanism: `mono` for machine facts, `prose` for the rare running text.
+ */
+.mono {
+  font-family: var(--p-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'zero' 1;
+}
+
+/*
+ * The label. Small, tracked out, uppercase, mono. Every column header, every field
+ * name, every section kicker uses this and nothing else. Because it is a single
+ * shared class, a label can never drift in size or tracking across the product.
+ */
+.label {
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-3xs);
+  font-weight: var(--p-weight-medium);
+  letter-spacing: var(--p-track-wider);
+  text-transform: uppercase;
+  color: var(--s-ink-tertiary);
+  line-height: var(--p-leading-snug);
+}
+
+/* ---------------------------------------------------------------- focus ---- */
+
+/*
+ * One focus treatment for the whole product. A 2px ring at a 2px offset, plus an
+ * inner ring in the ground colour so the ring reads against both a hairline and a
+ * filled cell. Never removed, never replaced by a colour change alone.
+ */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--s-focus);
+  outline-offset: 2px;
+  border-radius: var(--p-radius-xs);
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Screen-reader only, still focusable (used by skip links). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--p-space-5);
+  top: -100px;
+  z-index: var(--p-z-dialog);
+  background: var(--s-ground-raised);
+  color: var(--s-ink);
+  border: var(--p-rule-hair) solid var(--s-rule-strong);
+  padding: var(--p-space-3) var(--p-space-5);
+  font-family: var(--p-font-mono);
+  font-size: var(--p-text-2xs);
+  letter-spacing: var(--p-track-wide);
+  text-transform: uppercase;
+}
+
+.skip-link:focus {
+  top: var(--p-space-4);
+}
+
+/* --------------------------------------------------------------- motion ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --------------------------------------------------------------- narrow ---- */
+
+@media (max-width: 860px) {
+  :root {
+    --s-page-pad: 14px;
+  }
+}

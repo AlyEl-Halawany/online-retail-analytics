@@ -1,0 +1,187 @@
+/*
+ * LAYER 2 — SEMANTIC TOKENS.
+ * Every name here says what a value is FOR. Both theme blocks declare the exact same
+ * set of names, in the same order, so a component can never depend on a token that
+ * exists in one theme and not the other. `src/design/__tests__/tokens.test.ts`
+ * parses this file and fails if the two blocks diverge by even one name.
+ *
+ * The rule this file encodes: colour carries data and signal, never chrome.
+ * There is no "primary button colour" distinct from ink. Interaction is expressed
+ * with weight, a rule and a marker, so the palette stays free for the charts.
+ */
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* ---- Ground ------------------------------------------------------------ */
+  --s-ground: var(--p-neutral-50);
+  --s-ground-sunken: var(--p-neutral-75);
+  --s-ground-raised: var(--p-neutral-0);
+  --s-ground-inset: var(--p-neutral-75);
+  --s-ground-hover: var(--p-neutral-100);
+  --s-ground-selected: #e2ebe6;
+  --s-ground-inverse: var(--p-neutral-900);
+
+  /* ---- Ink --------------------------------------------------------------- */
+  --s-ink: var(--p-neutral-900);
+  --s-ink-secondary: var(--p-neutral-700);
+  --s-ink-tertiary: var(--p-neutral-600);
+  --s-ink-quaternary: var(--p-neutral-550);
+  --s-ink-inverse: var(--p-neutral-25);
+  --s-ink-inverse-secondary: var(--p-neutral-300);
+
+  /* ---- Rules ------------------------------------------------------------- */
+  --s-rule: var(--p-neutral-200);
+  --s-rule-strong: var(--p-neutral-300);
+  --s-rule-faint: var(--p-neutral-150);
+
+  /* ---- Accent and focus -------------------------------------------------- */
+  --s-accent: var(--p-pine-700);
+  --s-accent-soft: #dfe9e5;
+  --s-accent-ink: var(--p-neutral-0);
+  --s-focus: var(--p-pine-700);
+  --s-selection: #d3e2dc;
+
+  /* ---- Signals. Each has a text colour, a fill and a wash. ---------------- */
+  --s-good: var(--p-good-700);
+  --s-good-soft: #dcece2;
+  --s-warn: var(--p-warn-700);
+  --s-warn-soft: #f5e9d1;
+  --s-bad: var(--p-bad-700);
+  --s-bad-soft: #f7e0dd;
+  --s-info: var(--p-info-700);
+  --s-info-soft: #dfe6f2;
+  --s-idle: var(--p-neutral-600);
+  --s-idle-soft: var(--p-neutral-100);
+
+  /* ---- Charts ------------------------------------------------------------ */
+  --s-series-1: var(--p-series-1);
+  --s-series-2: var(--p-series-2);
+  --s-series-3: var(--p-series-3);
+  --s-series-4: var(--p-series-4);
+  --s-series-5: var(--p-series-5);
+  --s-series-6: var(--p-series-6);
+  --s-chart-grid: var(--p-neutral-150);
+  --s-chart-axis: var(--p-neutral-500);
+  --s-chart-band: rgba(27, 75, 67, 0.12);
+  --s-chart-band-edge: rgba(27, 75, 67, 0.45);
+  --s-chart-ref: var(--p-neutral-400);
+
+  /* ---- Heat ramp. Ink per step so the value printed in a cell always passes. */
+  --s-heat-0: var(--p-heat-0);
+  --s-heat-1: var(--p-heat-1);
+  --s-heat-2: var(--p-heat-2);
+  --s-heat-3: var(--p-heat-3);
+  --s-heat-4: var(--p-heat-4);
+  --s-heat-5: var(--p-heat-5);
+  --s-heat-ink-0: var(--p-neutral-900);
+  --s-heat-ink-1: var(--p-neutral-900);
+  --s-heat-ink-2: var(--p-neutral-900);
+  --s-heat-ink-3: var(--p-neutral-900);
+  --s-heat-ink-4: #0f1113;
+  --s-heat-ink-5: var(--p-neutral-0);
+  --s-heat-censored: #e6e3dc;
+  --s-heat-censored-line: #b3ada1;
+
+  /* ---- Loading ----------------------------------------------------------- */
+  --s-skeleton: var(--p-neutral-150);
+  --s-skeleton-sheen: var(--p-neutral-100);
+
+  /* ---- Layout ------------------------------------------------------------ */
+  --s-rail-w: 178px;
+  --s-bar-h: 46px;
+  --s-row-h: 30px;
+  --s-row-h-tight: 26px;
+  --s-page-pad: 24px;
+  --s-content-max: 1560px;
+  --s-lift: 0 1px 0 rgba(0, 0, 0, 0.04);
+  --s-overlay: rgba(26, 25, 23, 0.32);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* ---- Ground ------------------------------------------------------------ */
+  --s-ground: var(--p-slate-925);
+  --s-ground-sunken: var(--p-slate-950);
+  --s-ground-raised: #1b2125;
+  --s-ground-inset: #191f23;
+  --s-ground-hover: #1f262b;
+  --s-ground-selected: #1e2e29;
+  --s-ground-inverse: var(--p-neutral-50);
+
+  /* ---- Ink --------------------------------------------------------------- */
+  --s-ink: var(--p-slate-50);
+  --s-ink-secondary: #c6cdd3;
+  --s-ink-tertiary: var(--p-slate-300);
+  --s-ink-quaternary: #8b949c;
+  --s-ink-inverse: var(--p-slate-950);
+  --s-ink-inverse-secondary: var(--p-slate-700);
+
+  /* ---- Rules ------------------------------------------------------------- */
+  --s-rule: #2b3338;
+  --s-rule-strong: #414c53;
+  --s-rule-faint: #212930;
+
+  /* ---- Accent and focus -------------------------------------------------- */
+  --s-accent: var(--p-pine-300);
+  --s-accent-soft: #1a312d;
+  --s-accent-ink: var(--p-slate-950);
+  --s-focus: var(--p-pine-300);
+  --s-selection: #24443d;
+
+  /* ---- Signals ----------------------------------------------------------- */
+  --s-good: var(--p-good-300);
+  --s-good-soft: #16301f;
+  --s-warn: var(--p-warn-300);
+  --s-warn-soft: #33280f;
+  --s-bad: var(--p-bad-300);
+  --s-bad-soft: #3a1a16;
+  --s-info: var(--p-info-300);
+  --s-info-soft: #16233a;
+  --s-idle: #9aa3ab;
+  --s-idle-soft: #232b31;
+
+  /* ---- Charts ------------------------------------------------------------ */
+  --s-series-1: var(--p-series-1-d);
+  --s-series-2: var(--p-series-2-d);
+  --s-series-3: var(--p-series-3-d);
+  --s-series-4: var(--p-series-4-d);
+  --s-series-5: var(--p-series-5-d);
+  --s-series-6: var(--p-series-6-d);
+  --s-chart-grid: #232b31;
+  --s-chart-axis: #8b949c;
+  --s-chart-band: rgba(127, 209, 188, 0.16);
+  --s-chart-band-edge: rgba(127, 209, 188, 0.5);
+  --s-chart-ref: #6d777f;
+
+  /* ---- Heat ramp --------------------------------------------------------- */
+  --s-heat-0: var(--p-heat-0-d);
+  --s-heat-1: var(--p-heat-1-d);
+  --s-heat-2: var(--p-heat-2-d);
+  --s-heat-3: #2a6f59;
+  --s-heat-4: #2f7d63;
+  --s-heat-5: var(--p-heat-5-d);
+  --s-heat-ink-0: var(--p-slate-50);
+  --s-heat-ink-1: var(--p-slate-50);
+  --s-heat-ink-2: var(--p-slate-50);
+  --s-heat-ink-3: var(--p-slate-50);
+  --s-heat-ink-4: var(--p-neutral-0);
+  --s-heat-ink-5: var(--p-slate-950);
+  --s-heat-censored: #222a2f;
+  --s-heat-censored-line: #4b575f;
+
+  /* ---- Loading ----------------------------------------------------------- */
+  --s-skeleton: #222a2f;
+  --s-skeleton-sheen: #2b353b;
+
+  /* ---- Layout ------------------------------------------------------------ */
+  --s-rail-w: 178px;
+  --s-bar-h: 46px;
+  --s-row-h: 30px;
+  --s-row-h-tight: 26px;
+  --s-page-pad: 24px;
+  --s-content-max: 1560px;
+  --s-lift: 0 1px 0 rgba(0, 0, 0, 0.5);
+  --s-overlay: rgba(0, 0, 0, 0.6);
+}
