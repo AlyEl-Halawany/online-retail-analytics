@@ -193,6 +193,17 @@ band is published. That is the whole reason the old band reached minus GBP
 248,017: a likelihood interval at 25 points is a statement about the model's
 confidence in itself.
 
+**The old model, reproduced.** `python -m pipelines.legacy_sarimax --as-of
+2011-12-09` refits SARIMAX(1,1,1)(1,0,1,12) on this platform's series. On all 25
+months including the nine-day December: point forecasts GBP 353k, 313k, 371k with
+95% intervals whose lower bounds are -236,971, -375,377 and -448,031. On the 24
+complete months: GBP 1.32M, 1.48M, 1.54M, every interval positive. Same
+specification, one month of input, a factor of four in the answer - which is what
+"the model has no stable level" means in practice. On the last three complete
+months it scores 67.0%, 96.0% and 133.1% error against seasonal naive's 16.8%,
+0.7% and 2.3%. (statsmodels is needed for this script only; it is in the research
+requirements, not the platform ones.)
+
 **One measured anomaly worth a decision.** The nine observed days of December
 2011 hold GBP 440,396. At a flat daily rate that implies GBP 1.52M for the month,
 against a naive forecast of GBP 758k and GBP 570k for the whole of December 2010.
@@ -212,8 +223,8 @@ data cannot settle which, and the artifact carries both numbers side by side
 | 4 | Retention diagonal reads as a collapse (Nov-11 cohort period 1 = 14.1%) | that cell is `partial` - 9 of 31 days - and is excluded; censored cells carry no number | `cohort` payload `recent_diagonal` |
 | 5 | CLV R-squared 0.026, MAE GBP 595, losing to a GBP 584 heuristic on a random split of the outcome window | temporal holdout: model MAE 383.15, trailing-90 410.64, seasonal naive 458.91; the model wins MAE and loses RMSE and aggregate bias | `clv` payload `evaluation` |
 | 6 | Two largest customers both scored GBP 55,974.45 from historical spend of GBP 313k and GBP 529k | a fitted probabilistic model with a closed-form expectation; no two customers share a prediction unless their histories and parameters do | `clv` `scores` table |
-| 7 | Forecast 95% intervals reaching minus GBP 248,017 (Mar-12) | no interval below zero is published; 80% empirical bands, truncated at zero | `forecast` payload `forecast` |
-| 8 | SARIMAX beat by seasonal naive on every holdout month | reproduced independently: no candidate beats seasonal naive on a 33-pair rolling backtest | `forecast` payload `backtest` |
+| 7 | Forecast 95% intervals reaching minus GBP 248,017 (Mar-12) | reproduced on this series: the same specification gives lower bounds of -236,971, -375,377 and -448,031. No interval below zero is published; bands are 80% empirical, truncated at zero | `pipelines/legacy_sarimax.py`, `forecast` payload `forecast` |
+| 8 | SARIMAX beat by seasonal naive on every holdout month | reproduced: SARIMAX errors of 67.0%, 96.0% and 133.1% against seasonal naive's 16.8%, 0.7% and 2.3% on the last three complete months; and no candidate beats naive on the 33-pair rolling backtest | `pipelines/legacy_sarimax.py`, `forecast` payload `backtest` |
 | 9 | "GBP 4.5M of at-risk revenue" | At Risk GBP 521k + At Risk - Low Value GBP 337k = GBP 858k on the foundation's net-of-credits measure | `rfm` payload `segments` |
 | 10 | Segment table covering 4,804 of 5,878 customers, 1,074 silently dropped | 10 segments, every customer assigned, coverage asserted as a check | `rfm` payload `coverage` |
 | 11 | December 2011 revenue read as a 9% decline | December 2011 is a nine-day month; the monthly series carries `days_observed` and the forecast excludes it | `forecast` payload `series` |
