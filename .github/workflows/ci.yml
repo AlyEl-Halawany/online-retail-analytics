@@ -77,7 +77,7 @@ jobs:
           cache: pip
 
       - name: Install
-        run: pip install -r requirements-platform.txt
+        run: pip install -r requirements-platform.txt -r requirements-api.txt
 
       # The real extract, not a fixture. 1,067,371 rows, ~90MB.
       - name: Fetch Online Retail II
