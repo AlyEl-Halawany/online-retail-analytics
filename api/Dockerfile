@@ -1,23 +1,23 @@
 # One image for both the API and the worker; the command differs.
 #
-# NOT EXECUTED in the environment this branch was written in (no Docker
-# daemon). It is written to be obvious rather than clever: one Python base, the
-# repo copied in, the entry point chosen by the compose file.
+# Installs from the two requirement files rather than from a package index,
+# because there is no pyproject.toml in this repository and the earlier version
+# of this file copied one. `uvicorn` is the server and `psycopg` is the driver
+# the app tier talks to Postgres through; both are runtime, not test, needs.
 FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app
 
 WORKDIR /app
 
-# The dependency list lives in the shared pyproject, which this branch may not
-# edit; see api/README.md for what it needs to contain.
-COPY pyproject.toml ./
-COPY api ./api
-COPY auth ./auth
-COPY worker ./worker
-COPY cip ./cip
+COPY requirements-platform.txt requirements-api.txt ./
+RUN pip install --no-cache-dir -r requirements-platform.txt -r requirements-api.txt \
+    && pip install --no-cache-dir "uvicorn[standard]>=0.30" "psycopg[binary]>=3.1.0"
 
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -e . \
-    && pip install --no-cache-dir fastapi pydantic uvicorn pyjwt argon2-cffi "psycopg[binary]"
+COPY . .
 
 EXPOSE 8000
 

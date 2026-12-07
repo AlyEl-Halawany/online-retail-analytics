@@ -1,11 +1,18 @@
-# Clone-to-loaded-database in one command:
+# The whole product, from a clean clone to a populated app.
 #
-#   docker compose up --build loader
+#   mkdir -p data/raw && unzip online+retail+ii.zip -d data/raw
+#   docker compose up --build
 #
-# `loader` waits for Postgres to accept connections, lands the raw extract,
-# builds the fact table and the feature snapshot, then runs the check suite. It
-# exits non-zero if any check fails, so a red run is visible in the exit code
-# rather than in the log.
+# Order, enforced by depends_on:
+#   postgres  starts and answers pg_isready
+#   loader    lands the extract, builds the read models, runs the checks, exits
+#             non-zero if a check fails, so a red load never reaches the app
+#   api       serves the read models on :8000
+#   worker    runs queued jobs (exports, rescoring) as a separate process
+#   web       the interface on :5173, pointed at the API
+#
+# The warehouse lives on a named volume, so `docker compose up` again does not
+# re-ingest 1,067,371 rows. `docker compose down -v` starts from nothing.
 services:
   postgres:
     image: postgres:16
@@ -13,8 +20,6 @@ services:
       POSTGRES_USER: cip
       POSTGRES_PASSWORD: cip
       POSTGRES_DB: cip
-    ports:
-      - "5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cip -d cip"]
       interval: 2s
@@ -30,12 +35,75 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://cip:cip@postgres:5432/cip
-      ORA_DATA_DIR: /app/data/platform
+      ORA_DATA_DIR: /data/platform
+      APP_BOOTSTRAP_EMAIL: ${APP_BOOTSTRAP_EMAIL:-analyst@example.com}
+      APP_BOOTSTRAP_PASSWORD: ${APP_BOOTSTRAP_PASSWORD:-correct-horse-battery}
     volumes:
-      - ./data:/app/data
+      - ./data:/data
+      - warehouse:/data/platform
     command: >
-      sh -c "python scripts/load.py --as-of 2011-12-09 &&
-             python scripts/check.py --as-of 2011-12-09"
+      sh -c "test -f /data/raw/online_retail_II.xlsx ||
+             (echo 'missing /data/raw/online_retail_II.xlsx: unzip the UCI extract into data/raw/' && exit 1);
+             python scripts/load.py --source /data/raw/online_retail_II.xlsx &&
+             python scripts/bootstrap.py &&
+             python scripts/check.py"
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      loader:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://cip:cip@postgres:5432/cip
+      ORA_DATA_DIR: /data/platform
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-local-dev-secret-change-me}
+      APP_EMBEDDED_WORKER: "0"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data
+      - warehouse:/data/platform
+
+  worker:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    command: ["python", "-m", "worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      loader:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://cip:cip@postgres:5432/cip
+      ORA_DATA_DIR: /data/platform
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-local-dev-secret-change-me}
+      APP_WORKER_ID: worker-compose
+    volumes:
+      - ./data:/data
+      - warehouse:/data/platform
+
+  web:
+    image: node:20
+    working_dir: /app
+    depends_on:
+      - api
+    environment:
+      VITE_API_BASE: http://localhost:8000
+      VITE_API_EMAIL: ${APP_BOOTSTRAP_EMAIL:-analyst@example.com}
+      VITE_API_PASSWORD: ${APP_BOOTSTRAP_PASSWORD:-correct-horse-battery}
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./web:/app
+      - web_node_modules:/app/node_modules
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0 --port 5173"
 
 volumes:
   pgdata:
+  warehouse:
+  web_node_modules:
