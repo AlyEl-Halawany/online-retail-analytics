@@ -5,13 +5,20 @@ of the fact table is one row per customer per scoring run. Nothing is aggregated
 out: a report that sums a pre-aggregated table is a report nobody can audit, and the segment
 totals in the interface are sums of exactly these rows.
 
-The source is the same file-backed DuckDB the development server builds from the fixtures, so
-the numbers here are the numbers the screens show. To regenerate:
+The source is the same file-backed DuckDB the service reads, so the numbers here are the
+numbers the screens show. To regenerate against a real load:
 
-    python scripts/dev_server.py --root . --port 8099   # seeds data/warehouse/state.duckdb
+    python scripts/load.py --source data/raw/online_retail_II.xlsx
     python scripts/export_powerbi.py
 
 In a deployment this reads the warehouse the worker writes; only the SQL would change.
+
+The fact table carries revenue twice, and the two columns answer different questions.
+``monetary_net`` is the customer's product revenue with returns netted out: it is what the
+service calls net revenue and what the segment totals sum to. ``monetary_sales`` is what the
+customer bought before any of it came back, over every line type, so a reader can reconcile
+the book against the extract's published sales figure and see the returns and the
+non-merchandise lines that separate the two.
 """
 
 from __future__ import annotations
@@ -20,11 +27,49 @@ import argparse
 import csv
 import sys
 from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 import duckdb  # noqa: E402
+
+from cip.config import Paths  # noqa: E402
+from cip.warehouse import duck as fact_duck  # noqa: E402
+
+ZERO = Decimal("0.0000")
+
+
+def fact_paths(data_dir: str) -> Paths:
+    """The fact warehouse for a data root, the same layout scripts/load.py writes."""
+    root = Path(data_dir)
+    return Paths(root=root, landing=root / "landing", warehouse=root / "warehouse")
+
+
+def sales_by_customer(data_dir: str, as_of: date) -> dict[str, Decimal]:
+    """What each customer bought up to ``as_of``, before returns, over every line type.
+
+    Sale facts only, so a credit does not net the sale it reverses, and every line type,
+    so postage and adjustments are counted here even though they are held out of product
+    revenue. This is the figure the extract's published revenue reconciles to.
+    """
+    con = fact_duck.connect(fact_paths(data_dir))
+    try:
+        rows = con.execute(
+            "SELECT customer_key, CAST(coalesce(sum(line_revenue), 0) AS DECIMAL(18,4)) "
+            "FROM fact_current WHERE customer_key IS NOT NULL AND fact_kind = 'sale' "
+            "AND is_price_valid AND business_date <= ? GROUP BY 1",
+            [as_of],
+        ).fetchall()
+    finally:
+        con.close()
+    return {key: value for key, value in rows}
+
+
+def source_key(customer_id: str) -> str:
+    """The warehouse's customer key behind an app-tier surrogate id."""
+    return customer_id[4:] if customer_id.startswith("cid_") else customer_id
 
 
 def write_csv(path: Path, header: list[str], rows: list[tuple]) -> int:
@@ -44,6 +89,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", default=str(ROOT / "data" / "warehouse" / "state.duckdb"))
     parser.add_argument("--out", default=str(ROOT / "exports" / "powerbi"))
+    parser.add_argument(
+        "--data-dir",
+        default=str(ROOT / "data"),
+        help="root the fact warehouse hangs off (default: data/)",
+    )
     args = parser.parse_args(argv)
     database = duckdb.connect(args.db, read_only=True)
     out = Path(args.out)
@@ -177,6 +227,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"dim_date.csv                {n:>6} rows")
 
     # ---- fact_customer_score ------------------------------------------------
+    sales_cache: dict[date, dict[str, Decimal]] = {}
     fact = []
     for row in profiles:
         (
@@ -185,6 +236,9 @@ def main(argv: list[str] | None = None) -> int:
         ) = row
         metrics = pivoted.get((customer_id, as_of), {})
         percentile = percentiles.get((customer_id, as_of), {})
+        if as_of not in sales_cache:
+            sales_cache[as_of] = sales_by_customer(args.data_dir, as_of)
+        sales = sales_cache[as_of].get(source_key(customer_id), ZERO)
         fact.append(
             (
                 customer_id,
@@ -197,6 +251,7 @@ def main(argv: list[str] | None = None) -> int:
                 recency,
                 frequency,
                 monetary,
+                sales,
                 units_sold,
                 products,
                 active_months,
@@ -209,7 +264,8 @@ def main(argv: list[str] | None = None) -> int:
         [
             "customer_key", "run_key", "segment_key", "date_key", "feature_set_version",
             "rfm_score", "monetary_percentile", "recency_days", "frequency_orders", "monetary_net",
-            "units", "distinct_products", "active_months", "avg_order_value", "return_rate",
+            "monetary_sales", "units", "distinct_products", "active_months", "avg_order_value",
+            "return_rate",
         ],
         fact,
     )

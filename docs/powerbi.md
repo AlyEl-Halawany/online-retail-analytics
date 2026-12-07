@@ -20,14 +20,17 @@ exports/powerbi/
 Regenerate the folder from the same read models the interface reads:
 
 ```
-python scripts/dev_server.py --root . --port 8099    # seeds data/warehouse/state.duckdb
-python scripts/export_powerbi.py                     # writes exports/powerbi
+python scripts/load.py --source data/raw/online_retail_II.xlsx   # land, transform, write facts
+# submit a rescore for the last business date; it writes customer_profile, customer_score
+# and segment_daily. POST /jobs {"kind": "rescore", "as_of": "2011-12-09"} and let the
+# worker run it, or run the queued job with `python -m worker --once`.
+python scripts/export_powerbi.py                                  # writes exports/powerbi
 ```
 
-The first command starts the development server; it is the thing that builds the warehouse
-from the fixtures. Stop it once the export has run. In a deployment, point
-`scripts/export_powerbi.py --db` at the warehouse the worker writes and only the SQL in the
-script changes.
+The export reads `data/warehouse/state.duckdb` (override with `--db`) and the fact Parquet
+under `data/warehouse/facts` (override with `--data-dir`), so it can be pointed at whatever
+warehouse the worker wrote. Do not build this folder with `scripts/dev_server.py`: it seeds
+the service's test fixtures, which is where the eight-row version of these CSVs came from.
 
 ## Grain
 
@@ -37,8 +40,11 @@ the Segment explorer are sums of exactly these rows, so a number in Power BI and
 the interface are the same number arrived at the same way.
 
 Columns: the RFM score, the monetary percentile, recency, frequency, net monetary value,
-units, distinct products, active months, average order value, return rate, plus the three
-foreign keys and the feature-set version that produced the row.
+sales before returns, units, distinct products, active months, average order value, return
+rate, plus the three foreign keys and the feature-set version that produced the row.
+`monetary_net` is what the service calls net revenue and what the segment totals sum to.
+`monetary_sales` is the same customer's revenue before returns, over every line type, and it
+is there so the book can be reconciled against the extract's published sales figure.
 
 ## Keys and relationships
 
@@ -77,6 +83,10 @@ fewer clicks and gives you the type control you need on the first pass.
 Customers scored = DISTINCTCOUNT ( fact_customer_score[customer_key] )
 
 Net revenue = SUM ( fact_customer_score[monetary_net] )
+
+Sales before returns = SUM ( fact_customer_score[monetary_sales] )
+
+Returns and non-merchandise = [Sales before returns] - [Net revenue]
 
 Revenue per customer =
 DIVIDE ( [Net revenue], [Customers scored] )
@@ -117,9 +127,57 @@ retention number nobody could defend.
 
 ## What the numbers do not support
 
+**Three revenue figures, one set of facts.** The warehouse reports revenue at three scopes,
+and each one is the row below it with something taken away:
+
+| Scope | Facts | Customers | Sales | Returns | Adjustments | Net |
+| --- | --- | --- | --- | --- | --- | --- |
+| Every fact in the warehouse | 1,033,036 | 5,942 identified, plus 235,151 facts with no customer id | 20,465,198.39 | -1,462,050.61 | -147,614.08 | 18,855,533.70 |
+| Identified customers only | 797,885 | 5,942 | 17,374,804.27 | -1,084,812.98 | 0.00 | 16,289,991.29 |
+| Identified customers, product lines only: the customer book | 794,223 | 5,876 | 17,068,567.97 | -709,953.43 | 0.00 | 16,358,614.54 |
+
+The second row drops the 235,151 facts that carry no customer id, which is walk-in demand the
+platform cannot attribute: 3,090,394.12 of sales, 377,237.63 of returns and all 147,614.08 of
+the adjustments leave with them. The third row drops the non-merchandise lines, postage,
+manual adjustments, fees and discounts: 306,236.30 of sales and 374,859.55 of returns, which
+raises the net by 68,623.25 because those lines are net negative. Each row satisfies
+sales + returns + adjustments = net.
+
+**The product's headline is the book's net, GBP 16,358,614.54**, because it is the only figure
+that is net of returns, attributed to a customer, and equal to the sum of the rows the
+interface serves. GBP 17,374,804.27 is the same book's sales before returns; GBP 18,855,533.70
+is a warehouse control total that includes walk-in demand with no customer.
+
+Inside the file, `monetary_sales` sums to 17,331,255.98 and `monetary_net` to 16,358,614.54.
+The GBP 43,548.29 gap between that and the 17,374,804.27 above is the sales of customers who
+bought only non-merchandise, so they have no product fact and no row here.
+
+That is also why the book holds 5,876 customers rather than 5,878. 26 customers bought only
+postage, fees or adjustments, so they have no product fact and no row; 24 customers have
+product facts but no valid sale, so they hold a row with zero sales and a net at or below
+zero. 26 customers in the book net below zero, 23 of them from those 24 and 3 whose returns
+outgrew their sales. That is a state the earlier analysis could not represent at all: it
+deleted cancellations instead of netting them. Customer C12346 is the clearest case in the
+file, GBP 77,556.46 of sales and GBP 169.36 of net after a single cancelled order.
+
+`scripts/check.py` pins the first row of that table, not a rival number: 20,465,198.39 gross,
+1,462,050.61 of cancellations, 147,614.08 of adjustments, 18,855,533.70 net, and 5,942
+customer keys. Two things to read carefully there. Its net is the sum of every fact's line
+revenue, so it includes the extract's five negative-price adjustment rows, -158,676.14, which
+every revenue measure excludes; on the valid-price convention the same scope nets
+19,014,209.84. And 5,942 is the count of identified customer keys, not of customers with a
+sale: 5,878 of them ever bought, and that is the figure the earlier analysis published.
+
+**The segments are the platform's rules, not the demo's.** The ten segments in
+`dim_segment` are what `cip/features/snapshots.py` produces: champions, loyal,
+potential_loyalist, new, promising, need_attention, cannot_lose, at_risk,
+at_risk_low_value, hibernating. Names like `lost` and `at-risk-high` appear in the published
+demo build and are fixtures; these rules never emit them, so a report built from this export
+will not match the demo's counts.
+
 - The export carries one run. With one run in the file, a trend line over `dim_date` is a
-  single point, and Power BI will draw it as a dot. That is honest: the fixtures hold one
-  scoring run, and a line needs two.
+  single point, and Power BI will draw it as a dot. That is honest: the load scores one
+  as_of, and a line needs two. A second run, written at a later as_of, would fill it in.
 - `monetary_percentile` is the percentile of net monetary value within the run. It is not a
   probability and it is not a forecast.
 - There is no campaign, cost or incremental-revenue column here. Campaign simulation is
