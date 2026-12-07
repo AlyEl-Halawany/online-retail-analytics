@@ -50,6 +50,9 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
   // that covers a fraction of its days.
   const completePoints = actualPoints.filter((p) => !p.partial);
   const partialPoint = actualPoints.find((p) => p.partial) ?? null;
+  const hasScenario = data.points.some((p) => p.estimate !== null);
+  const hasBand = data.bandSource !== null;
+  const hasRetired = data.retired !== null;
   const lastActual = completePoints[completePoints.length - 1];
 
   const actualPath = line<{ month: string; value: number }>()
@@ -96,18 +99,22 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
     <figure className={styles.figure} data-testid="revenue-chart">
       <div className={styles.figureHead}>
         <figcaption className={styles.figureCaption}>
-          Revenue by month, realised and three months of scenario
+          {hasScenario
+            ? 'Revenue by month, realised and three months of scenario'
+            : 'Revenue by month, realised only'}
         </figcaption>
-        <button
-          type="button"
-          className={styles.toggle}
-          onClick={() => setShowRetired((v) => !v)}
-          aria-pressed={showRetired}
-          data-testid="toggle-retired-forecast"
-        >
-          <span aria-hidden="true">{showRetired ? '\u2713' : '\u25a1'}</span>
-          Retired SARIMAX
-        </button>
+        {hasRetired && (
+          <button
+            type="button"
+            className={styles.toggle}
+            onClick={() => setShowRetired((v) => !v)}
+            aria-pressed={showRetired}
+            data-testid="toggle-retired-forecast"
+          >
+            <span aria-hidden="true">{showRetired ? '\u2713' : '\u25a1'}</span>
+            Retired SARIMAX
+          </button>
+        )}
       </div>
 
       <div ref={ref} className={styles.canvas}>
@@ -336,27 +343,31 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
           </svg>
           Realised
         </span>
-        <span className={styles.legendItem}>
-          <svg width="22" height="8" aria-hidden="true">
-            <line
-              x1="0"
-              x2="22"
-              y1="4"
-              y2="4"
-              stroke={tokens['series-1']}
-              strokeWidth="1.6"
-              strokeDasharray="4 3"
-            />
-          </svg>
-          Scenario
-        </span>
-        <span className={styles.legendItem}>
-          <svg width="22" height="10" aria-hidden="true">
-            <rect x="0" y="1" width="22" height="8" fill={tokens['chart-band']} stroke={tokens['chart-band-edge']} strokeDasharray="2 3" />
-          </svg>
-          10th-90th percentile, backtest residuals
-        </span>
-        {showRetired && (
+        {hasScenario && (
+          <span className={styles.legendItem}>
+            <svg width="22" height="8" aria-hidden="true">
+              <line
+                x1="0"
+                x2="22"
+                y1="4"
+                y2="4"
+                stroke={tokens['series-1']}
+                strokeWidth="1.6"
+                strokeDasharray="4 3"
+              />
+            </svg>
+            Scenario
+          </span>
+        )}
+        {hasBand && (
+          <span className={styles.legendItem}>
+            <svg width="22" height="10" aria-hidden="true">
+              <rect x="0" y="1" width="22" height="8" fill={tokens['chart-band']} stroke={tokens['chart-band-edge']} strokeDasharray="2 3" />
+            </svg>
+            10th-90th percentile, backtest residuals
+          </span>
+        )}
+        {showRetired && hasRetired && (
           <span className={styles.legendItem}>
             <svg width="22" height="10" aria-hidden="true">
               <line x1="11" x2="11" y1="0" y2="10" stroke={tokens.bad} strokeDasharray="1 3" />
@@ -369,8 +380,7 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
       {partialPoint && (
         <p className={styles.bandNote} data-testid="partial-note">
           The final month is observed for part of its days. Its point is hollow and the line into
-          it is dashed, because a partial month is not comparable to a full one and the scenario
-          is bridged from the last complete month.
+          it is dashed, because a partial month is not comparable to a full one.
         </p>
       )}
 
@@ -386,14 +396,14 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
       <details className={styles.dataDetails}>
         <summary>Values behind this chart</summary>
         <table className={styles.dataTable}>
-          <caption className="sr-only">Revenue by month with scenario interval</caption>
+          <caption className="sr-only">Revenue by month, realised</caption>
           <thead>
             <tr>
               <th scope="col">Month</th>
               <th scope="col">Realised</th>
-              <th scope="col">Scenario</th>
-              <th scope="col">Low</th>
-              <th scope="col">High</th>
+              {hasScenario && <th scope="col">Scenario</th>}
+              {hasScenario && <th scope="col">Low</th>}
+              {hasScenario && <th scope="col">High</th>}
             </tr>
           </thead>
           <tbody>
@@ -401,9 +411,9 @@ export function RevenueChart({ data }: { data: RevenueResponse }) {
               <tr key={p.month}>
                 <th scope="row">{p.label}</th>
                 <td>{p.actual === null ? '—' : money(p.actual)}</td>
-                <td>{p.estimate === null ? '—' : money(p.estimate)}</td>
-                <td>{p.lower === null ? '—' : money(p.lower)}</td>
-                <td>{p.upper === null ? '—' : money(p.upper)}</td>
+                {hasScenario && <td>{p.estimate === null ? '—' : money(p.estimate)}</td>}
+                {hasScenario && <td>{p.lower === null ? '—' : money(p.lower)}</td>}
+                {hasScenario && <td>{p.upper === null ? '—' : money(p.upper)}</td>}
               </tr>
             ))}
           </tbody>

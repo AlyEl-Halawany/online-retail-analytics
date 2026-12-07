@@ -4,7 +4,7 @@ import { RouteFrame, RouteError, RouteLoading } from '@/components/RouteFrame/Ro
 import { KeyValue, Note, Rule, Section, Signal } from '@/components/Primitives/Primitives';
 import { Table, type Column } from '@/components/Table/Table';
 import type { CheckState, Correction, DriftSignal, JobRun, QualityCheck } from '@/api/contract';
-import { count, date, dateOrUnknown, dateTime, hoursAgo, money, percent } from '@/design/format';
+import { count, date, dateOrUnknown, dateTime, hoursAgo, money, numberOrUnknown, percent } from '@/design/format';
 import styles from '../routes.module.css';
 
 const TONE: Record<CheckState, 'good' | 'warn' | 'bad' | 'idle'> = {
@@ -56,7 +56,7 @@ export function HealthRoute() {
     { key: 'what', label: 'What it asserts', wrap: true, render: (c) => <span className={styles.muted}>{c.what}</span> },
     { key: 'observed', label: 'Observed', numeric: true, render: (c) => c.observed },
     { key: 'expected', label: 'Expected', numeric: true, render: (c) => c.expected },
-    { key: 'rows', label: 'Rows affected', numeric: true, render: (c) => count(c.rowsAffected) },
+    { key: 'rows', label: 'Rows affected', numeric: true, render: (c) => numberOrUnknown(c.rowsAffected, count) },
     { key: 'state', label: 'State', render: (c) => <Signal tone={TONE[c.state]} compact>{c.state}</Signal> },
     { key: 'lastRun', label: 'Last run', render: (c) => dateTime(c.lastRunAt) },
   ];

@@ -367,12 +367,12 @@ mock that implements the same interface the real service will implement, so swap
 for HTTP is a one-file change and no component is touched. That is a design decision because
 it is what lets this be built before the backend exists without the interface being a guess.
 
-**Fixtures proportionate to the data.** The mock generates 5,878 customers and GBP 17,374,804
-of revenue, with the real segment names, real country mix and real revenue magnitudes, from a
-seeded generator so screenshots are reproducible. A demo that shows five customers when the
-product serves six thousand is a lie about scale, and it hides every layout problem that only
-appears at ten thousand rows. Tests assert that segment counts and revenue sum exactly to the
-totals, so the fixtures cannot drift.
+**Fixtures proportionate to the data.** The fixture layer is the load's own read models:
+5,876 customers and GBP 16,358,614.54 of net revenue, with the ten segment ids the platform
+assigns, served from the dumped JSON rather than a generator. A demo that shows five customers
+when the product serves six thousand is a lie about scale, and it hides every layout problem
+that only appears at ten thousand rows. Tests assert that segment counts and revenue sum
+exactly to the totals, so the fixtures cannot drift.
 
 **Route-level code splitting.** Every screen is its own chunk behind `React.lazy`, so an
 executive opening the budget brief does not download the cohort geometry.

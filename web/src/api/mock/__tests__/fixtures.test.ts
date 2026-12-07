@@ -2,178 +2,188 @@ import { describe, expect, it } from 'vitest';
 import { createMockApi } from '../handlers';
 
 /**
- * The fixtures are held to the shape of the real book, and these tests are the reason.
- * A demo that shows five customers where the product serves six thousand is a lie about
- * scale, and a segment table whose counts do not add up to the customer count is a lie
- * about arithmetic. Both are checked here rather than trusted.
+ * The demo is served by the real read models, and these tests are what keeps it that way.
+ *
+ * Every number asserted here is a number the warehouse holds: 5,876 identified customers,
+ * GBP 16,358,614.54 of net product revenue over 25 months, ten segments under the platform's
+ * own taxonomy, one scoring run, sixteen quality checks. The old fixture asserted 5,878
+ * customers and GBP 17,374,804 because it had been built from the previous analysis; both of
+ * those were wrong for this product, and the assertions that pinned them are gone rather than
+ * loosened.
+ *
+ * The second job of this file is to keep the absences honest. The read models publish no
+ * 90-day value band, no survival probability, no per-segment change against a previous run,
+ * no drift signal and no forecast. Those are asserted to be null or empty, so a future change
+ * cannot quietly fill one in.
  */
 
 const api = createMockApi();
 
-const REAL = { customers: 5_878, revenue: 17_374_804 };
+/** The book, as the warehouse reports it. */
+const REAL = { customers: 5_876, netRevenue: 16_358_614.54, segments: 10, months: 25 };
 
 describe('segments', () => {
   it('adds up to the whole book', async () => {
     const { segments, totalCustomers, totalRevenue } = await api.getSegments();
     expect(totalCustomers).toBe(REAL.customers);
+    expect(segments).toHaveLength(REAL.segments);
     expect(segments.reduce((sum, s) => sum + s.customers, 0)).toBe(totalCustomers);
-    expect(segments.reduce((sum, s) => sum + s.revenue, 0)).toBe(totalRevenue);
-    expect(totalRevenue).toBe(REAL.revenue);
+    expect(Math.round(totalRevenue * 100) / 100).toBe(REAL.netRevenue);
+    const summed = segments.reduce((sum, s) => sum + s.revenue, 0);
+    expect(Math.round(summed * 100) / 100).toBe(REAL.netRevenue);
   });
 
-  it('gives every segment a rule that can be read and audited', async () => {
+  it('uses the platform taxonomy and nothing else', async () => {
     const { segments } = await api.getSegments();
-    expect(segments.length).toBeGreaterThanOrEqual(8);
-    for (const segment of segments) {
-      expect(segment.rule?.length ?? 0, segment.id).toBeGreaterThan(10);
-      expect(segment.customerShare).toBeCloseTo(segment.customers / REAL.customers, 6);
-      expect(segment.revenueShare).toBeCloseTo(segment.revenue / REAL.revenue, 6);
-      const band = segment.value90;
-      expect(band, segment.id).not.toBeNull();
-      expect(band?.p10 ?? 0).toBeLessThanOrEqual(band?.p50 ?? 0);
-      expect(band?.p50 ?? 0).toBeLessThanOrEqual(band?.p90 ?? 0);
+    expect(segments.map((s) => s.id).sort()).toEqual(
+      [
+        'at_risk',
+        'at_risk_low_value',
+        'cannot_lose',
+        'champions',
+        'hibernating',
+        'loyal',
+        'need_attention',
+        'new',
+        'potential_loyalist',
+        'promising',
+      ].sort(),
+    );
+    // The six ids the old fixture invented are not in the product's vocabulary.
+    for (const gone of ['lost', 'at-risk-high', 'at-risk-low', 'needs-attention', 'new-customers', 'potential-loyalists']) {
+      expect(segments.some((s) => s.id === gone), gone).toBe(false);
     }
   });
 
-  it('has exactly one catch-all', async () => {
-    const { segments } = await api.getSegments();
-    const catchAlls = segments.filter((s) => s.confidence === 'catch-all');
-    expect(catchAlls).toHaveLength(1);
-    expect(catchAlls[0]?.ruleIndex).toBeNull();
-  });
-
-  it('does not present a tiny segment as a stable read', async () => {
+  it('leaves the fields the read models do not publish empty', async () => {
     const { segments } = await api.getSegments();
     for (const segment of segments) {
-      if (segment.confidence === 'ok') {
-        expect(segment.customers, `${segment.name} claims a stable read`).toBeGreaterThanOrEqual(120);
-      }
+      expect(segment.value90, segment.id).toBeNull();
+      expect(segment.changeVsPrevRun, segment.id).toBeNull();
+      expect(segment.confidence, segment.id).toBeNull();
+      expect(segment.rule, segment.id).toBeNull();
+      expect(segment.revenueShare).toBeCloseTo(segment.revenue / REAL.netRevenue, 5);
     }
   });
 
   it('carries a scoring basis with a run and a version', async () => {
     const { basis } = await api.getSegments();
+    expect(basis.runId).toMatch(/^run-/);
+    expect((basis.modelVersion ?? '').length).toBeGreaterThan(3);
     expect(basis.asOf).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(basis.modelVersion?.length ?? 0).toBeGreaterThan(3);
-    expect(basis.runId?.length ?? 0).toBeGreaterThan(3);
-    expect(basis.stale).toBe(false);
-    expect(basis.fallback).toBeNull();
   });
 });
 
 describe('cohorts', () => {
   it('starts at full retention and decays', async () => {
-    const { pooled } = await api.getCohorts();
-    expect(pooled[0]?.retention).toBeCloseTo(1, 2);
-    expect(pooled[1]?.retention ?? 0).toBeLessThan(0.5);
-    expect(pooled[pooled.length - 1]?.retention ?? 1).toBeLessThan(pooled[1]?.retention ?? 0);
+    const { cohorts } = await api.getCohorts();
+    expect(cohorts).toHaveLength(REAL.months);
+    for (const cohort of cohorts) {
+      const first = cohort.cells[0];
+      expect(first?.period).toBe(0);
+      expect(first?.retained).toBe(cohort.size);
+    }
   });
 
-  it('marks only unobservable periods as censored, and says why', async () => {
-    const data = await api.getCohorts();
-    const last = data.cohorts[data.cohorts.length - 1];
-    expect(last).toBeDefined();
-    const censored = last?.cells.filter((c) => c.censored) ?? [];
-    expect(censored.length).toBeGreaterThan(0);
-    for (const cell of censored) expect(cell.observedDays).toBeLessThan(cell.periodDays);
-    const oldest = data.cohorts[0];
-    for (const cell of oldest?.cells ?? []) {
-      if (!cell.censored) expect(cell.observedDays).toBe(cell.periodDays);
+  it('has no cell past the last observed month', async () => {
+    const { cohorts } = await api.getCohorts();
+    for (const cohort of cohorts) {
+      const last = cohort.cells[cohort.cells.length - 1];
+      expect(last).toBeDefined();
+      const [year, month] = cohort.month.split('-').map(Number);
+      const zero = (year ?? 0) * 12 + ((month ?? 1) - 1) + (last?.period ?? 0);
+      // 2011-12 is the last month in the load; nothing is observed after it.
+      expect(`${Math.floor(zero / 12)}-${String((zero % 12) + 1).padStart(2, '0')}` <= '2011-12').toBe(true);
     }
-    expect(data.censoringNote.length).toBeGreaterThan(40);
+  });
+
+  it('marks the partial month as censored and says why', async () => {
+    const { cohorts, censoringNote } = await api.getCohorts();
+    const censored = cohorts.flatMap((c) => c.cells).filter((cell) => cell.censored);
+    expect(censored.length).toBeGreaterThan(0);
+    for (const cell of censored) {
+      expect(cell.observedDays).toBeLessThan(cell.periodDays);
+    }
+    expect(censoringNote).toMatch(/9 of 31 days/);
   });
 
   it('keeps the pooled and unweighted series separate', async () => {
-    const data = await api.getCohorts();
-    expect(data.pooled.length).toBeGreaterThan(6);
-    expect(data.unweighted.length).toBeGreaterThan(6);
-    const gaps = data.pooled.map((point) =>
-      Math.abs(point.retention - (data.unweighted.find((u) => u.period === point.period)?.retention ?? 0)),
-    );
-    // The two series must actually differ somewhere, or keeping both is theatre.
-    expect(Math.max(...gaps)).toBeGreaterThan(0.005);
+    const { pooled, unweighted } = await api.getCohorts();
+    expect(pooled.length).toBeGreaterThan(1);
+    expect(unweighted.length).toBe(pooled.length);
+    const differ = pooled.some((row, i) => Math.abs(row.retention - (unweighted[i]?.retention ?? 0)) > 1e-9);
+    expect(differ).toBe(true);
   });
 
-  it('reports the single-invoice share the rebuild computed', async () => {
-    const data = await api.getCohorts();
-    expect(data.singleInvoiceShare).toBeGreaterThan(0.2);
-    expect(data.singleInvoiceShare).toBeLessThan(0.35);
+  it('reports the single-invoice share from the rows', async () => {
+    const { singleInvoiceShare } = await api.getCohorts();
+    const customers = await api.listCustomers({ limit: 1 });
+    expect(customers.total).toBe(REAL.customers);
+    expect(singleInvoiceShare ?? 0).toBeGreaterThan(0);
+    expect(singleInvoiceShare ?? 1).toBeLessThan(1);
   });
 });
 
 describe('revenue', () => {
-  it('draws a band only where the band is earned', async () => {
-    const data = await api.getRevenue();
-    const actual = data.points.filter((p) => p.kind === 'actual');
-    const scenario = data.points.filter((p) => p.kind === 'scenario');
-    expect(actual.length).toBeGreaterThanOrEqual(24);
-    expect(scenario).toHaveLength(3);
-    for (const point of actual) {
-      expect(point.actual).not.toBeNull();
+  it('draws no band, because no model published one', async () => {
+    const { points, bandSource, backtest, retired, projection } = await api.getRevenue();
+    expect(points).toHaveLength(REAL.months);
+    for (const point of points) {
       expect(point.lower).toBeNull();
       expect(point.upper).toBeNull();
+      expect(point.estimate).toBeNull();
+      expect(point.actual).not.toBeNull();
     }
-    for (const point of scenario) {
-      expect(point.actual).toBeNull();
-      expect(point.lower).not.toBeNull();
-      expect(point.lower ?? 0).toBeLessThanOrEqual(point.estimate ?? 0);
-      expect(point.estimate ?? 0).toBeLessThanOrEqual(point.upper ?? 0);
-      expect(point.lower ?? -1).toBeGreaterThanOrEqual(0);
-    }
+    expect(bandSource).toBeNull();
+    expect(backtest).toBeNull();
+    expect(retired).toBeNull();
+    expect(projection).toBeNull();
   });
 
-  it('states where the band came from and how wrong the backtest was', async () => {
-    const data = await api.getRevenue();
-    expect(data.bandSource?.length ?? 0).toBeGreaterThan(40);
-    expect(data.backtest?.mape ?? 0).toBeGreaterThan(0);
-    expect(data.backtest?.months ?? 0).toBeGreaterThanOrEqual(12);
-    expect(data.retired?.points.length ?? 0).toBeGreaterThan(0);
-    expect(data.retired?.note.length ?? 0).toBeGreaterThan(20);
+  it('ends on the partial month and flags it', async () => {
+    const { points } = await api.getRevenue();
+    expect(points[points.length - 1]?.partial).toBe(true);
+    expect(points.filter((p) => p.partial)).toHaveLength(1);
+    const total = points.reduce((sum, p) => sum + (p.actual ?? 0), 0);
+    expect(Math.round(total * 100) / 100).toBe(REAL.netRevenue);
   });
 });
 
 describe('customers', () => {
   it('is a book, not a sample', async () => {
-    const page = await api.listCustomers({ limit: 25 });
+    const page = await api.listCustomers({ limit: 1 });
     expect(page.total).toBe(REAL.customers);
-    expect(page.rows).toHaveLength(25);
-    expect(page.cursor).toBeTruthy();
   });
 
-  it('filters by segment without leaking other segments', async () => {
-    const { segments } = await api.getSegments();
-    const target = segments[0];
-    expect(target).toBeDefined();
-    if (!target) return;
-    const page = await api.listCustomers({ segmentId: target.id, limit: 50 });
-    expect(page.total).toBe(target.customers);
-    for (const row of page.rows) expect(row.segmentId).toBe(target.id);
+  it('holds one source identity per account, because the source has one', async () => {
+    const page = await api.listCustomers({ limit: 25 });
+    for (const row of page.rows) {
+      expect(row.identityStatus).toBe('single');
+      expect(row.sourceKeys).toHaveLength(1);
+      expect(row.value90).toBeNull();
+      expect(row.pAlive).toBeNull();
+    }
   });
 
-  it('shows the dual-identity case rather than merging it', async () => {
-    const page = await api.listCustomers({ flags: ['multi-country'], limit: 50 });
-    expect(page.total).toBeGreaterThan(0);
-    const first = page.rows[0];
-    expect(first).toBeDefined();
-    if (!first) return;
-    const profile = await api.getCustomer(first.id);
-    expect(profile.identityStatus).toBe('linked');
-    expect(profile.identities.length).toBe(2);
-    expect(profile.identities[0]?.sourceCustomerKey).not.toBe(profile.identities[1]?.sourceCustomerKey);
-    expect(profile.identityNote.length).toBeGreaterThan(30);
-    const summed = profile.identities.reduce((sum, identity) => sum + identity.invoices, 0);
-    expect(profile.scores.frequency).toBe(summed);
+  it('sums to the book total', async () => {
+    const page = await api.listCustomers({ limit: 5_876 });
+    const total = page.rows.reduce((sum, row) => sum + row.monetary, 0);
+    expect(Math.round(total * 100) / 100).toBe(REAL.netRevenue);
   });
 
-  it('gives every recommendation a range and a reason', async () => {
-    const page = await api.listCustomers({ limit: 5 });
+  it('recommends nothing it cannot back with a model', async () => {
+    const page = await api.listCustomers({ limit: 3 });
     for (const row of page.rows) {
       const profile = await api.getCustomer(row.id);
-      const range = profile.recommendedAction.expectedIncremental;
-      expect(range, row.id).not.toBeNull();
-      expect(range?.low ?? 0).toBeLessThanOrEqual(range?.high ?? 0);
+      expect(profile.recommendedAction.expectedIncremental).toBeNull();
+      expect(profile.recommendedAction.headline).toMatch(/no recommendation model/i);
       expect(profile.recommendedAction.because.length).toBeGreaterThan(0);
-      expect(profile.transactions.length).toBeGreaterThan(0);
+      // The dump carries no transaction lines, so the profile holds none and says so.
+      expect(profile.transactions).toHaveLength(0);
+      expect(profile.transactionTotal).toBe(0);
+      expect(profile.identities).toHaveLength(1);
+      expect(profile.scores.value90).toBeNull();
+      expect(profile.scores.pAlive).toBeNull();
     }
   });
 });
@@ -181,20 +191,20 @@ describe('customers', () => {
 describe('audiences', () => {
   it('anchors every audience to a run and a rule version', async () => {
     const audiences = await api.listAudiences();
-    expect(audiences.length).toBeGreaterThanOrEqual(5);
+    expect(audiences.length).toBeGreaterThanOrEqual(2);
     for (const audience of audiences) {
       expect(audience.pinnedAsOf).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(audience.pinnedModelVersion?.length ?? 0).toBeGreaterThan(3);
       expect(audience.definition.rulesHash.length).toBeGreaterThanOrEqual(8);
-      expect(audience.runs.length).toBeGreaterThan(1);
     }
   });
 
-  it('includes an audience whose rule moved after the pin', async () => {
+  it('claims no drift it did not observe', async () => {
     const audiences = await api.listAudiences();
-    expect(audiences.some((a) => a.definitionMoved)).toBe(true);
-    expect(audiences.some((a) => a.pinnedByCampaigns.length > 0)).toBe(true);
-    expect(audiences.some((a) => a.liveSize !== a.size)).toBe(true);
+    for (const audience of audiences) {
+      expect(audience.drift, audience.id).toBeNull();
+      expect(audience.definitionMoved, audience.id).toBeNull();
+    }
   });
 });
 
@@ -226,34 +236,38 @@ describe('simulation', () => {
 });
 
 describe('health and admin', () => {
-  it('reports the last successful run and its age', async () => {
+  it('reports the load it actually ran', async () => {
     const health = await api.getHealth();
     expect(health.lastScoringRun?.state).toBe('succeeded');
     expect(health.lastScoringRun?.finishedAt).toBeTruthy();
     expect(health.freshness?.slaHours ?? 0).toBeGreaterThan(0);
-    expect(health.checks.length).toBeGreaterThan(3);
-    expect(health.drift.length).toBeGreaterThan(2);
+    expect(health.checks).toHaveLength(16);
+    expect(health.checks.every((c) => c.state === 'pass')).toBe(true);
+    expect(health.runs.length).toBeGreaterThanOrEqual(2);
     expect(health.trustStatement.length).toBeGreaterThan(30);
+  });
+
+  it('publishes no drift and no learned model, and says so', async () => {
+    const health = await api.getHealth();
+    expect(health.drift).toHaveLength(0);
+    expect(health.models).toHaveLength(0);
+    expect(health.trustStatement).toMatch(/drift/i);
   });
 
   it('keeps a corrections table of what was published before', async () => {
     const health = await api.getHealth();
-    expect(health.corrections.length).toBeGreaterThanOrEqual(3);
+    expect(health.corrections.length).toBeGreaterThanOrEqual(2);
     for (const correction of health.corrections) {
       expect(correction.published).not.toBe(correction.corrected);
       expect(correction.why.length).toBeGreaterThan(20);
     }
   });
 
-  it('logs exports of high-value data with the value at risk', async () => {
+  it('logs nothing, because nobody has acted yet', async () => {
     const admin = await api.getAdmin();
     expect(admin.roles).toHaveLength(4);
-    expect(admin.audit.total).toBeGreaterThan(0);
-    const exports = admin.audit.rows.filter((event) => event.action === 'export');
-    expect(exports.length).toBeGreaterThan(0);
-    for (const event of exports) {
-      expect(event.rows).not.toBeNull();
-      expect(event.definitionHash).toBeTruthy();
-    }
+    expect(admin.audit.total).toBe(0);
+    expect(admin.audit.rows).toHaveLength(0);
+    expect(admin.policies.length).toBeGreaterThan(1);
   });
 });

@@ -1,0 +1,37 @@
+{
+ "as_of": "2011-12-09",
+ "segment_definitions": [
+  {
+   "segment_version": "rfm:fs1",
+   "name": "rfm-fs1",
+   "rules_hash": "a20a20b170fcbbd3227ce5f3ac41f41058289887d7ba597620cf0506408afabc",
+   "as_of": "2011-12-09",
+   "created_at": "2026-12-07T05:44:01.586347+02:00"
+  }
+ ],
+ "scoring_runs": [
+  {
+   "run_id": "run-bootstrap-0001",
+   "as_of": "2011-12-09",
+   "model_version": "rfm-rules-1",
+   "feature_set_version": "fs1",
+   "source": "rule",
+   "score_rows": 11752,
+   "customers": 5876
+  }
+ ],
+ "metrics": [
+  {
+   "metric": "monetary_net",
+   "unit": "GBP",
+   "source": "rule",
+   "model_version": "rfm-rules-1"
+  },
+  {
+   "metric": "rfm_score",
+   "unit": "score_111_555",
+   "source": "rule",
+   "model_version": "rfm-rules-1"
+  }
+ ]
+}

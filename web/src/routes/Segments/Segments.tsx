@@ -6,10 +6,10 @@ import { useAsync } from '@/app/useAsync';
 import { useSession } from '@/app/session';
 import { RouteFrame, RouteError, RouteLoading } from '@/components/RouteFrame/RouteFrame';
 import { Table, type Column } from '@/components/Table/Table';
-import { KeyValue, Note, Rule, Section, Signal } from '@/components/Primitives/Primitives';
+import { KeyValue, Note, Rule, Section } from '@/components/Primitives/Primitives';
 import { CohortHeatmap } from '@/charts/CohortHeatmap';
 import { SegmentDistribution } from '@/charts/SegmentDistribution';
-import { count, dateOrUnknown, money, numberOrUnknown, percent, signed } from '@/design/format';
+import { count, dateOrUnknown, money, numberOrUnknown, percent } from '@/design/format';
 import styles from '../routes.module.css';
 
 /**
@@ -48,12 +48,8 @@ export function SegmentsRoute() {
           return (a.customers - b.customers) * factor;
         // A field the service did not report sorts below the ones it did, so an unknown
         // never reads as a low value.
-        case 'recency':
-          return ((a.avgRecencyDays ?? Infinity) - (b.avgRecencyDays ?? Infinity)) * factor;
-        case 'value90':
-          return ((a.value90?.p50 ?? Infinity) - (b.value90?.p50 ?? Infinity)) * factor;
-        case 'change':
-          return ((a.changeVsPrevRun ?? Infinity) - (b.changeVsPrevRun ?? Infinity)) * factor;
+        case 'perCustomer':
+          return ((a.avgMonetary ?? Infinity) - (b.avgMonetary ?? Infinity)) * factor;
         default:
           return (a.revenue - b.revenue) * factor;
       }
@@ -104,70 +100,10 @@ export function SegmentsRoute() {
       render: (s) => percent(s.revenueShare),
     },
     {
-      key: 'recency',
-      label: 'Recency',
+      key: 'perCustomer',
+      label: 'Net per customer',
       numeric: true,
-      sortKey: 'recency',
-      srLabel: 'Average recency in days',
-      render: (s) => numberOrUnknown(s.avgRecencyDays, (n) => `${Math.round(n)}d`),
-    },
-    {
-      key: 'value90',
-      label: '90-day value, p10–p90',
-      numeric: true,
-      sortKey: 'value90',
-      render: (s) =>
-        s.value90 === null ? (
-          <span title="No model produced a value band for this segment">unknown</span>
-        ) : (
-          <span title={`Median ${money(s.value90.p50)}`}>
-            {money(s.value90.p10)} - {money(s.value90.p90)}
-          </span>
-        ),
-    },
-    {
-      key: 'change',
-      label: 'vs prev run',
-      numeric: true,
-      sortKey: 'change',
-      render: (s) =>
-        s.changeVsPrevRun === null ? (
-          <span>unknown</span>
-        ) : (
-          <span
-            className={
-              s.changeVsPrevRun > 0
-                ? styles.deltaUp
-                : s.changeVsPrevRun < 0
-                  ? styles.deltaDown
-                  : styles.deltaFlat
-            }
-          >
-            {signed(s.changeVsPrevRun)}
-          </span>
-        ),
-    },
-    {
-      key: 'confidence',
-      label: 'Read',
-      render: (s) =>
-        s.confidence === 'ok' ? (
-          <Signal tone="idle" compact>
-            stable
-          </Signal>
-        ) : s.confidence === 'small-sample' ? (
-          <Signal tone="warn" compact>
-            small n
-          </Signal>
-        ) : s.confidence === 'catch-all' ? (
-          <Signal tone="info" compact>
-            catch-all
-          </Signal>
-        ) : (
-          <Signal tone="idle" compact>
-            unknown
-          </Signal>
-        ),
+      render: (s) => numberOrUnknown(s.avgMonetary, money),
     },
   ];
 
@@ -260,9 +196,7 @@ export function SegmentsRoute() {
                 [
                   ['revenue', 'revenue'],
                   ['customers', 'customers'],
-                  ['value90', '90-day value'],
-                  ['recency', 'recency'],
-                  ['change', 'movement'],
+                  ['perCustomer', 'net per customer'],
                 ] as const
               ).map(([key, label]) => (
                 <button
@@ -341,10 +275,6 @@ export function SegmentsRoute() {
                       items={[
                         { label: 'Customers', value: count(selected.customers) },
                         { label: 'Revenue', value: money(selected.revenue) },
-                        {
-                          label: 'Median 90-day value',
-                          value: numberOrUnknown(selected.value90?.p50 ?? null, money),
-                        },
                         {
                           label: 'Non-product revenue',
                           value: numberOrUnknown(selected.nonProductRevenueShare, (n) => percent(n, 2)),

@@ -8,11 +8,10 @@ admin. Built against a typed mock API, so the whole product runs before the back
 
 ## What this is
 
-The data is a real retail transaction book: about 1.07M raw rows cleaned to 779K, 36,969
-invoices, 5,878 identifiable customers and GBP 17.37M of revenue over 25 months. The mock
-generates fixtures at that scale, with the real segment names and revenue magnitudes, from a
-seeded generator, so the layouts are exercised at the size the product actually serves and
-the screenshots are reproducible.
+The data is a real retail transaction book: 1,067,371 source rows loaded to 1,033,036 facts,
+5,876 customers and GBP 16,358,614.54 of net revenue over 25 months. The fixture layer is those
+read models, dumped from the load and served unchanged, so the layouts are exercised at the
+size the product actually serves and no number on a screen is generated.
 
 Four roles use it, and they do not see the same product:
 

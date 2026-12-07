@@ -9,10 +9,10 @@ on screen can be trusted.
 
 | | |
 |---|---|
-| Customers scored | 5,878 from 779,425 cleaned transaction lines |
-| Revenue in the book | GBP 17.4M of sales, GBP 16.4M net of returns, over 25 months (Dec 2009 – Dec 2011) |
+| Customers scored | 5,876, from 1,033,036 facts written of 1,067,371 source rows |
+| Revenue in the book | GBP 17.4M of sales, GBP 16,358,614.54 net of returns, over 25 months (Dec 2009 – Dec 2011) |
 | Screens | 10, each with a light and a dark theme, at 1440 and 420 px |
-| Tests | 43 frontend unit tests, 4 end-to-end, plus the service's own suite |
+| Tests | 44 frontend unit tests, 4 end-to-end, plus the service's own suite |
 
 ---
 
@@ -26,8 +26,9 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
-The app talks to a typed mock unless `VITE_API_BASE` is set, so a reviewer with no
-Postgres still sees the whole product.
+The app talks to a typed fixture layer that serves the load's own read models unless
+`VITE_API_BASE` is set, so a reviewer with no Postgres still sees the whole product on the real
+numbers.
 
 **The service against seeded data**: real endpoints, small dataset:
 

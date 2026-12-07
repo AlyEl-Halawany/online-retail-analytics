@@ -1,90 +1,81 @@
 import type { ScoreBasis, Segment, SegmentsResponse } from '../contract';
-import type { FixtureCustomer } from './customers';
-import { TOTAL_REVENUE } from './plan';
-import { SEGMENT_RULES } from './scoring';
-
-/** Change in headcount against the previous scoring run. Small, real-looking movement. */
-const DELTA: Record<string, number> = {
-  champions: 54,
-  loyal: -31,
-  'potential-loyalists': 18,
-  'new-customers': 96,
-  promising: -12,
-  'at-risk-high': 23,
-  'at-risk-low': -47,
-  lost: 41,
-  hibernating: -62,
-  'needs-attention': 3,
-};
+import { CUSTOMERS, SEGMENTS, money, segmentLabel } from './dataset';
 
 /**
- * Non-product revenue (postage, carriage, adjustments) that the old loader counted as
- * product spend. 892 accounts carry it and it is 1.76% of the total. It is allocated
- * here so a segment can show how much of its revenue is not product, rather than
- * folding it in silently.
+ * The segment table, straight out of `segment_daily`.
+ *
+ * Everything here is what the read model reports at the scoring run's as-of date. The three
+ * things the old fixture used to make up are gone rather than faked:
+ *
+ * - `value90` (an expected 90-day value band per segment) needs a lifetime-value model the
+ *   warehouse does not have, so it is null and the screen says the model does not exist.
+ * - `changeVsPrevRun` needs a previous run. There has been one, so it is null.
+ * - `confidence` (catch-all, small-sample) is not a field the rules emit. What the rules do
+ *   publish is a segment version and a rules hash, and that is what the screen shows instead.
  */
-const NON_PRODUCT_TOTAL = 305_490;
-const NON_PRODUCT_ACCOUNTS = 892;
 
-export function buildSegments(customers: FixtureCustomer[], basis: ScoreBasis): SegmentsResponse {
-  const totalRevenue = customers.reduce((sum, c) => sum + c.monetary, 0);
-  const segments: Segment[] = [];
-
-  for (const rule of SEGMENT_RULES) {
-    const members = customers.filter((c) => c.segmentId === rule.id);
-    if (members.length === 0) continue;
-    const revenue = members.reduce((sum, c) => sum + c.monetary, 0);
-    const value90 = members.reduce(
-      (acc, c) => ({
-        p10: acc.p10 + c.value90.p10,
-        p50: acc.p50 + c.value90.p50,
-        p90: acc.p90 + c.value90.p90,
-      }),
-      { p10: 0, p50: 0, p90: 0 },
-    );
-    const share = revenue / totalRevenue;
-    segments.push({
-      id: rule.id,
-      name: rule.name,
-      rule: rule.rule,
-      ruleIndex: rule.ruleIndex,
-      customers: members.length,
-      customerShare: members.length / customers.length,
-      revenue: Math.round(revenue),
-      revenueShare: share,
-      avgRecencyDays: Math.round(members.reduce((s, c) => s + c.recencyDays, 0) / members.length),
-      avgFrequency: round2(members.reduce((s, c) => s + c.frequency, 0) / members.length),
-      avgMonetary: Math.round(revenue / members.length),
-      value90: {
-        p10: Math.round(value90.p10),
-        p50: Math.round(value90.p50),
-        p90: Math.round(value90.p90),
-      },
-      changeVsPrevRun: DELTA[rule.id] ?? 0,
-      confidence:
-        rule.ruleIndex === null ? 'catch-all' : members.length < 120 ? 'small-sample' : 'ok',
-      nonProductRevenueShare:
-        revenue === 0 ? 0 : (NON_PRODUCT_TOTAL * share) / revenue,
-    });
+function requireMoney(value: string | null | undefined, what: string): number {
+  const parsed = money(value);
+  if (parsed === null) {
+    // A missing revenue figure in the dump is a broken dump, not a zero. Fail loudly here
+    // rather than render a segment worth nothing.
+    throw new Error(`segment dump is missing ${what}`);
   }
+  return parsed;
+}
+
+export function buildSegments(basis: ScoreBasis): SegmentsResponse {
+  const totalRevenue = requireMoney(SEGMENTS.total_revenue_net, 'total_revenue_net');
+  const totalCustomers = SEGMENTS.total_customers;
+
+  const segments: Segment[] = SEGMENTS.segments.map((row) => {
+    const revenue = requireMoney(row.revenue_net, `revenue_net for ${row.segment}`);
+    const nonProduct = money(SEGMENTS.derived_from_facts.by_segment[row.segment]?.non_product_sales);
+    return {
+      id: row.segment,
+      name: segmentLabel(row.segment),
+      rule: null,
+      ruleIndex: null,
+      customers: row.customers,
+      customerShare: totalCustomers === 0 ? 0 : row.customers / totalCustomers,
+      revenue,
+      revenueShare: money(row.revenue_share) ?? (totalRevenue === 0 ? 0 : revenue / totalRevenue),
+      avgRecencyDays: null,
+      avgFrequency: null,
+      // Revenue per customer, which is what the column means. The service's own average
+      // order value is a different number and is shown on the segment's own row.
+      avgMonetary: row.customers === 0 ? null : revenue / row.customers,
+      value90: null,
+      changeVsPrevRun: null,
+      confidence: null,
+      nonProductRevenueShare:
+        nonProduct === null || revenue === 0 ? null : nonProduct / revenue,
+    };
+  });
 
   return {
     basis,
     segments,
-    totalCustomers: customers.length,
-    totalRevenue: Math.round(totalRevenue),
-    unassigned: customers.filter((c) => c.segmentId === 'needs-attention').length,
+    totalCustomers,
+    totalRevenue,
+    unassigned: null,
   };
 }
 
-export function nonProductTotals(): { revenue: number; accounts: number } {
-  return { revenue: NON_PRODUCT_TOTAL, accounts: NON_PRODUCT_ACCOUNTS };
+/** Non-merchandise sales across the book, as the dump derives them from the facts. */
+export function nonProductTotals(): { revenue: number; accounts: number | null } {
+  let revenue = 0;
+  for (const row of SEGMENTS.segments) {
+    const value = money(SEGMENTS.derived_from_facts.by_segment[row.segment]?.non_product_sales);
+    if (value !== null) revenue += value;
+  }
+  // The dump does not carry the count of accounts that bought only non-merchandise.
+  return { revenue, accounts: null };
 }
 
-export function expectedTotalRevenue(): number {
-  return TOTAL_REVENUE;
+export function expectedTotalRevenue(): number | null {
+  return money(SEGMENTS.total_revenue_net);
 }
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
+/** The customers the read model holds, for the screens that need the row count only. */
+export const BOOK_SIZE = CUSTOMERS.count;

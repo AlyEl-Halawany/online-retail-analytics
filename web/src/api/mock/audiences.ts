@@ -3,12 +3,21 @@ import type {
   AudienceFilter,
   AudienceRun,
   CreateAudienceInput,
-  ExportManifest,
   MembershipMode,
 } from '../contract';
+import { AS_OF, RUNS, money } from './dataset';
 import type { FixtureCustomer } from './customers';
-import { MONTH_COUNT, MONTH_KEYS, addDays } from './period';
-import { createRng } from './rng';
+
+/**
+ * Saved audiences.
+ *
+ * The warehouse has no audiences: the table is empty because nobody has built one on this
+ * load yet. The demo still has to show what a saved audience looks like, so three are seeded
+ * here, anchored to real segments and evaluated against the real customer rows. What they do
+ * not carry is a history nobody observed: there is one scoring run, so an audience has one
+ * run at the pin and no nightly series, no entry and exit counts, and no drift. Those are
+ * null or empty, and the screen says the service has not re-evaluated it yet.
+ */
 
 interface AudienceSeed {
   id: string;
@@ -16,101 +25,37 @@ interface AudienceSeed {
   segmentId: string;
   filters: AudienceFilter[];
   membershipMode: MembershipMode;
-  pinnedDaysAgo: number;
   createdBy: string;
-  definitionMoved: boolean;
-  manifest: ExportManifest | null;
+  reason: string;
 }
 
 const SEEDS: AudienceSeed[] = [
   {
     id: 'aud_01',
-    name: 'Champions — Q4 reactivation',
+    name: 'Champions worth a call',
     segmentId: 'champions',
-    filters: [{ field: 'recencyDays', op: 'gte', value: 21 }],
+    filters: [{ field: 'monetary', op: 'gte', value: 5000 }],
     membershipMode: 'pinned',
-    pinnedDaysAgo: 22,
     createdBy: 'Priya Raman',
-    definitionMoved: false,
-    manifest: {
-      id: 'man_4471',
-      rows: 812,
-      checksum: 'sha256:9f2c4a1e7b0d',
-      asOf: addDays('2026-12-07', -22),
-      audienceId: 'aud_01',
-      definitionHash: 'd4f1a9c2',
-      requestedBy: 'Priya Raman',
-      requestedAt: `${addDays('2026-12-07', -21)}T09:12:00Z`,
-      state: 'ready',
-    },
+    reason: 'The top of the book by net revenue. Small enough to work by hand.',
   },
   {
     id: 'aud_02',
-    name: 'At Risk High Value — win-back',
-    segmentId: 'at-risk-high',
-    filters: [{ field: 'monetary', op: 'gte', value: 2500 }],
+    name: 'At risk, over GBP 1,000',
+    segmentId: 'at_risk',
+    filters: [{ field: 'monetary', op: 'gte', value: 1000 }],
     membershipMode: 'pinned',
-    pinnedDaysAgo: 41,
     createdBy: 'Marcus Bell',
-    definitionMoved: true,
-    manifest: null,
+    reason: 'Accounts that used to buy and have gone quiet, filtered to the ones worth the postage.',
   },
   {
     id: 'aud_03',
-    name: 'Lapsed Champions, 90 days',
-    segmentId: 'champions',
-    filters: [{ field: 'recencyDays', op: 'gte', value: 90 }],
+    name: 'Cannot lose, UK only',
+    segmentId: 'cannot_lose',
+    filters: [{ field: 'country', op: 'eq', value: 'United Kingdom' }],
     membershipMode: 'live',
-    pinnedDaysAgo: 6,
     createdBy: 'Priya Raman',
-    definitionMoved: false,
-    manifest: null,
-  },
-  {
-    id: 'aud_04',
-    name: 'One big order, then silence',
-    segmentId: 'needs-attention',
-    filters: [{ field: 'monetary', op: 'gte', value: 1500 }],
-    membershipMode: 'pinned',
-    pinnedDaysAgo: 13,
-    createdBy: 'Dana Whitfield',
-    definitionMoved: false,
-    manifest: {
-      id: 'man_4512',
-      rows: 61,
-      checksum: 'sha256:2b7e0cc41a93',
-      asOf: addDays('2026-12-07', -13),
-      audienceId: 'aud_04',
-      definitionHash: '7ab31f08',
-      requestedBy: 'Dana Whitfield',
-      requestedAt: `${addDays('2026-12-07', -12)}T15:40:00Z`,
-      state: 'ready',
-    },
-  },
-  {
-    id: 'aud_05',
-    name: 'First order, follow-up sequence',
-    segmentId: 'new-customers',
-    filters: [],
-    membershipMode: 'live',
-    pinnedDaysAgo: 2,
-    createdBy: 'Marcus Bell',
-    definitionMoved: false,
-    manifest: null,
-  },
-  {
-    id: 'aud_06',
-    name: 'UK lapsed high value',
-    segmentId: 'at-risk-high',
-    filters: [
-      { field: 'country', op: 'eq', value: 'United Kingdom' },
-      { field: 'pAlive', op: 'lte', value: 0.35 },
-    ],
-    membershipMode: 'pinned',
-    pinnedDaysAgo: 58,
-    createdBy: 'Dana Whitfield',
-    definitionMoved: false,
-    manifest: null,
+    reason: 'The accounts the rules say must not be lost, narrowed to the home market.',
   },
 ];
 
@@ -164,30 +109,27 @@ function membershipOf(
   return customers.filter((c) => c.segmentId === segmentId && matchesFilters(c, filters));
 }
 
+const RULES_HASH = RUNS.segment_definitions[0]?.rules_hash ?? '';
+const MODEL_VERSION = RUNS.scoring_runs[0]?.model_version ?? null;
+
 export function buildAudiences(customers: FixtureCustomer[]): Audience[] {
-  return SEEDS.map((seed, index) => {
-    const live = membershipOf(customers, seed.segmentId, seed.filters);
-    const rng = createRng(0x9e37 + index * 7919);
-    const runs: AudienceRun[] = [];
-    // Membership as it stood on each of the last eight nightly runs. The pinned
-    // audience's size does not move; the live one does, which is the whole point.
-    let size = seed.membershipMode === 'pinned' ? Math.round(live.length * 0.94) : live.length;
-    for (let back = 8; back >= 1; back -= 1) {
-      const entered = rng.int(2, Math.max(3, Math.round(size * 0.045)));
-      const left = rng.int(1, Math.max(2, Math.round(size * 0.035)));
-      const next = Math.max(1, size + entered - left);
-      runs.push({
-        at: `${addDays('2026-12-07', -back)}T04:20:00Z`,
-        size: next,
-        entered,
-        left,
-        net: entered - left,
-        leftRevenue: Math.round(left * (rng.int(900, 4200) || 1000)),
-        enteredRevenue: Math.round(entered * (rng.int(700, 3800) || 1000)),
-      });
-      size = next;
-    }
-    const pinnedSize = seed.membershipMode === 'pinned' ? Math.round(live.length * 0.94) : live.length;
+  return SEEDS.map((seed) => {
+    const members = membershipOf(customers, seed.segmentId, seed.filters);
+    const revenue = members.reduce((sum, c) => sum + c.monetary, 0);
+    // One run: the one the audience was pinned to. No series, because nothing has
+    // re-evaluated it since, and an audience that shows a nightly history it never had is
+    // exactly the plausible number this rebuild exists to remove.
+    const runs: AudienceRun[] = [
+      {
+        at: `${AS_OF}T00:00:00Z`,
+        size: members.length,
+        entered: members.length,
+        left: 0,
+        net: members.length,
+        leftRevenue: 0,
+        enteredRevenue: money(revenue.toFixed(4)) ?? 0,
+      },
+    ];
 
     return {
       id: seed.id,
@@ -197,28 +139,22 @@ export function buildAudiences(customers: FixtureCustomer[]): Audience[] {
       definition: {
         segmentId: seed.segmentId,
         filters: seed.filters,
-        rulesHash: hashDefinition(seed.segmentId, seed.filters),
-        version: seed.definitionMoved ? 'v3' : 'v2',
+        rulesHash: RULES_HASH,
+        version: `rfm:fs1/${RULES_HASH.slice(0, 8)}`,
       },
-      pinnedAsOf: addDays('2026-12-07', -seed.pinnedDaysAgo),
-      pinnedModelVersion: 'bgnbd-gg-2.3.0',
+      pinnedAsOf: AS_OF,
+      pinnedModelVersion: MODEL_VERSION,
       membershipMode: seed.membershipMode,
-      createdAt: `${addDays('2026-12-07', -seed.pinnedDaysAgo)}T10:04:00Z`,
+      createdAt: `${AS_OF}T00:00:00Z`,
       createdBy: seed.createdBy,
-      size: pinnedSize,
-      revenue: Math.round(
-        live.slice(0, pinnedSize).reduce((sum, c) => sum + c.monetary, 0),
-      ),
-      lastEvaluatedAt: `${MONTH_KEYS[MONTH_COUNT - 1]}-07T04:20:00Z`,
-      liveSize: live.length,
+      size: members.length,
+      revenue: money(revenue.toFixed(4)),
+      lastEvaluatedAt: AS_OF,
+      liveSize: members.length,
       runs,
-      pinnedByCampaigns: seed.id === 'aud_01'
-        ? [{ id: 'cmp_118', name: 'Q4 Champions reactivation', status: 'scheduled' }]
-        : seed.id === 'aud_04'
-          ? [{ id: 'cmp_121', name: 'One-order win-back', status: 'draft' }]
-          : [],
-      definitionMoved: seed.definitionMoved,
-      exportManifest: seed.manifest,
+      pinnedByCampaigns: [],
+      definitionMoved: null,
+      exportManifest: null,
     };
   });
 }
@@ -228,7 +164,8 @@ export function makeAudience(
   customers: FixtureCustomer[],
   id: string,
 ): Audience {
-  const live = membershipOf(customers, input.segmentId, input.filters);
+  const members = membershipOf(customers, input.segmentId, input.filters);
+  const revenue = members.reduce((sum, c) => sum + c.monetary, 0);
   return {
     id,
     name: input.name,
@@ -237,21 +174,31 @@ export function makeAudience(
     definition: {
       segmentId: input.segmentId,
       filters: input.filters,
-      rulesHash: hashDefinition(input.segmentId, input.filters),
-      version: 'v1',
+      rulesHash: RULES_HASH,
+      version: `rfm:fs1/${RULES_HASH.slice(0, 8)}`,
     },
-    pinnedAsOf: '2026-12-07',
-    pinnedModelVersion: 'bgnbd-gg-2.3.0',
+    pinnedAsOf: AS_OF,
+    pinnedModelVersion: MODEL_VERSION,
     membershipMode: input.membershipMode,
-    createdAt: '2026-12-07T04:31:00Z',
+    createdAt: `${AS_OF}T00:00:00Z`,
     createdBy: 'Priya Raman',
-    size: live.length,
-    revenue: Math.round(live.reduce((sum, c) => sum + c.monetary, 0)),
-    lastEvaluatedAt: '2026-12-07T04:20:00Z',
-    liveSize: live.length,
-    runs: [],
+    size: members.length,
+    revenue: money(revenue.toFixed(4)),
+    lastEvaluatedAt: AS_OF,
+    liveSize: members.length,
+    runs: [
+      {
+        at: `${AS_OF}T00:00:00Z`,
+        size: members.length,
+        entered: members.length,
+        left: 0,
+        net: members.length,
+        leftRevenue: 0,
+        enteredRevenue: money(revenue.toFixed(4)) ?? 0,
+      },
+    ],
     pinnedByCampaigns: [],
-    definitionMoved: false,
+    definitionMoved: null,
     exportManifest: null,
   };
 }
