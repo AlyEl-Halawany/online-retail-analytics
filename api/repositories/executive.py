@@ -14,8 +14,9 @@ null is a field somebody has to go and build, not a field that is quietly wrong.
 Three of the fields need history to exist at all:
 
 * ``change_since_last_run`` needs two runs of ``segment_daily``;
-* ``forecast`` needs at least ``FORECAST_MIN_POINTS`` of them, because a line
-  through two points is not a trend;
+* ``forecast`` needs a published run in ``forecast_run``/``forecast_point``,
+  written by the forecast service; a straight line through the scoring history
+  is not a forecast and is no longer drawn here;
 * ``decisions`` only lists what the data actually shows. An empty list is an
   answer, not a failure.
 """
@@ -26,13 +27,9 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from ..db.store import Db, as_date
+from . import forecast as forecast_repo
 from . import ops
 from . import segments as segments_repo
-
-#: A forecast needs at least this many historical as_of points. Three is the
-#: smallest number for which a straight line has a residual to report, and even
-#: then it is a naive projection and is labelled as one.
-FORECAST_MIN_POINTS = 3
 
 #: The share of revenue a single segment may take before it is worth a decision.
 CONCENTRATION_ALERT_SHARE = 0.4
@@ -113,56 +110,18 @@ def _concentration(db: Db) -> dict:
     }
 
 
-def _forecast(points: list[dict]) -> dict:
-    """A naive straight-line projection, and the interval its residuals support.
+def _forecast(db: Db) -> dict:
+    """The published forecast, read from ``forecast_run`` and ``forecast_point``.
 
-    Deliberately labelled: ``kind: "naive_projection"``. This is not a demand
-    model, and the field exists so a director sees a direction with an honest
-    width rather than a confident number with nothing behind it.
+    It used to be a straight line fitted through the last few scoring runs, and
+    it was labelled ``naive_projection`` because that is what it was. The
+    forecast service now publishes a real one - rolling-origin backtest, a
+    chosen model, an empirical interval, the losers published beside it - so this
+    reads that instead. When no forecast has been published the field is
+    unavailable and says what to run, rather than drawing a line through
+    whatever history happens to exist.
     """
-    if len(points) < FORECAST_MIN_POINTS:
-        return {
-            "available": False,
-            "reason": (
-                f"a forecast needs at least {FORECAST_MIN_POINTS} scoring runs and there "
-                f"are {len(points)}; a line through fewer is not a trend"
-            ),
-        }
-    xs = list(range(len(points)))
-    ys = [float(point["revenue_net"]) for point in points]
-    n = len(xs)
-    mean_x = sum(xs) / n
-    mean_y = sum(ys) / n
-    denom = sum((x - mean_x) ** 2 for x in xs)
-    if denom == 0:
-        return {"available": False, "reason": "all scoring runs share one as_of"}
-    slope = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys)) / denom
-    intercept = mean_y - slope * mean_x
-    residuals = [y - (intercept + slope * x) for x, y in zip(xs, ys)]
-    if n > 2:
-        variance = sum(r * r for r in residuals) / (n - 2)
-    else:  # pragma: no cover - guarded by FORECAST_MIN_POINTS
-        variance = 0.0
-    spread = variance ** 0.5
-    next_x = xs[-1] + 1
-    point = intercept + slope * next_x
-    return {
-        "available": True,
-        "kind": "naive_projection",
-        "next_as_of": None,
-        "point": _money(Decimal(str(round(point, 4)))),
-        "low": _money(Decimal(str(round(point - 1.96 * spread, 4)))),
-        "high": _money(Decimal(str(round(point + 1.96 * spread, 4)))),
-        "points_used": n,
-        "method": (
-            "least squares on total net revenue across the last "
-            f"{n} scoring runs, interval = point +/- 1.96 x residual standard deviation"
-        ),
-        "caveat": (
-            "this is a projection of the revenue series, not a causal model; it knows "
-            "nothing about the campaign calendar"
-        ),
-    }
+    return forecast_repo.read(db)
 
 
 def _change_since_last_run(db: Db, current: date, previous: date | None) -> dict:
@@ -356,15 +315,17 @@ def overview(db: Db, *, now: datetime | None = None) -> dict:
             }
         )
 
+    # The revenue history, as published by the scoring runs. It is what the page
+    # plots behind the forecast; it is not the forecast.
     series = [
         {
-            "as_of": as_of,
-            "revenue_net": _money(_totals(db, as_of)["revenue_net"]),
-            "customers": _totals(db, as_of)["customers"],
+            "as_of": point.isoformat(),
+            "revenue_net": _money(_totals(db, point)["revenue_net"]),
+            "customers": _totals(db, point)["customers"],
         }
-        for as_of in reversed(points)
+        for point in reversed(points)
     ]
-    forecast = _forecast(series)
+    forecast = _forecast(db)
     if not forecast.get("available"):
         warnings.append(f"forecast: {forecast['reason']}")
 
